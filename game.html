@@ -1,0 +1,2705 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Судоку для Вас</title>
+
+<style>
+:root{
+ --bg:#f3f6fb;
+ --panel:#ffffff;
+ --cell:#ffffff;
+ --text:#1e293b;
+ --given:#172554;
+ --line:#cbd5e1;
+ --thick:#475569;
+ --blue:#3b82f6;
+ --blue-light:#dbeafe;
+ --green:#d1fae5;
+ --green-text:#065f46;
+ --red:#fee2e2;
+ --shadow:0 8px 25px #1e293b12;
+}
+
+body.dark-theme{
+ --bg:#172235;
+ --panel:#263449;
+ --cell:#34445b;
+ --text:#f1f5f9;
+ --given:#ffffff;
+ --line:#53647c;
+ --thick:#a8b8cc;
+ --blue:#60a5fa;
+ --blue-light:#254a72;
+ --green:#14543f;
+ --green-text:#bbf7d0;
+ --red:#702f3a;
+ --shadow:0 8px 25px #0003;
+}
+
+*{box-sizing:border-box}
+html{overflow-anchor:none;scroll-behavior:auto}
+body{
+ margin:0;
+ min-height:100vh;
+ padding:18px;
+ background:var(--bg);
+ color:var(--text);
+ font-family:"Segoe UI",Arial,sans-serif;
+ transition:background .2s,color .2s;
+ overflow-anchor:none;
+}
+
+button,select{font:inherit}
+
+button{
+ border:0;
+ border-radius:10px;
+ padding:10px 15px;
+ cursor:pointer;
+ font-weight:600;
+ transition:transform .12s,filter .12s;
+}
+
+button:hover{filter:brightness(.96)}
+button:active{transform:scale(.97)}
+
+h1{
+ margin:0;
+ font-size:clamp(27px,4vw,38px);
+ font-weight:700;
+ text-align:center;
+ letter-spacing:.3px;
+}
+
+.subtitle{
+ text-align:center;
+ margin:5px 0 18px;
+ color:var(--text);
+ opacity:.7;
+ font-size:14px;
+}
+
+/* ГЛАВНОЕ МЕНЮ */
+
+.menu-screen{
+ position:fixed;
+ inset:0;
+ z-index:100;
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ align-items:center;
+ gap:15px;
+ padding:20px;
+ background:
+  radial-gradient(ellipse at 50% 0%, #dcfce7 0%, transparent 48%),
+  radial-gradient(ellipse at 50% 100%, #ecfccb 0%, transparent 42%),
+  var(--bg);
+ overflow:hidden;
+}
+
+.menu-screen::before,
+.menu-screen::after{
+ content:"🌿\A🍃\A🌿\A🍃\A🌿";
+ white-space:pre;
+ position:absolute;
+ top:47%;
+ transform:translateY(-50%);
+ color:#15803d;
+ font-size:clamp(25px,5vw,48px);
+ line-height:1.75;
+ opacity:.78;
+ pointer-events:none;
+ filter:drop-shadow(0 3px 3px #16653422);
+}
+.menu-screen::before{left:clamp(5px,5vw,70px);transform:translateY(-50%) rotate(-9deg)}
+.menu-screen::after{right:clamp(5px,5vw,70px);transform:translateY(-50%) scaleX(-1) rotate(-9deg)}
+.menu-top-leaves{
+ color:#15803d;
+ font-size:clamp(24px,4.5vw,38px);
+ line-height:1;
+ letter-spacing:5px;
+ margin-bottom:-8px;
+ text-shadow:0 3px 5px #16653422;
+ pointer-events:none;
+}
+.menu-screen h1{
+ font-size:clamp(32px,6vw,52px);
+ color:#166534;
+ text-shadow:0 2px 0 #ffffffaa;
+}
+
+.menu-screen .subtitle{
+ font-size:17px;
+ margin-bottom:15px;
+}
+
+.menu-btn{
+ width:min(260px,90%);
+ padding:14px;
+ font-size:17px;
+ background:#3b82f6;
+ color:white;
+}
+
+.menu-settings{
+ background:#64748b;
+}
+.menu-screen .menu-btn:first-of-type{
+ background:linear-gradient(135deg,#15803d,#22a06b);
+ box-shadow:0 7px 18px #15803d2b;
+}
+.menu-screen .menu-stats{border-color:#86b89a;box-shadow:0 8px 24px #16653412;}
+.menu-stats{width:min(100%,360px);margin:12px auto 0;padding:12px 16px;text-align:left;}
+.menu-stats h3{margin:0 0 8px;text-align:center;}
+.menu-stats .stat-row{padding:4px 0;}
+.menu-stats .best-time-title{margin-top:12px;}
+.menu-stats .time-row{padding:4px 0;}
+
+
+/* МЕСТО ПОД РЕКЛАМНЫЙ БАННЕР */
+.ad-slot{
+ width:min(100%,1050px);
+ height:76px;
+ margin:0 auto 12px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ border:1px dashed #9bb9a5;
+ border-radius:10px;
+ background:linear-gradient(90deg,#f0fdf4,#f8fafc,#f0fdf4);
+ color:#668272;
+ font-size:12px;
+ letter-spacing:.4px;
+}
+
+/* ШАПКА ИГРЫ */
+
+.game-header{
+ max-width:1050px;
+ margin:0 auto 14px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ flex-wrap:wrap;
+}
+
+.game-header h1{
+ text-align:left;
+}
+
+.header-buttons{
+ display:flex;
+ gap:7px;
+}
+
+.secondary-btn{
+ background:var(--panel);
+ color:var(--text);
+ border:1px solid var(--line);
+}
+
+/* ОСНОВНАЯ РАСКЛАДКА */
+
+.game-layout{
+ max-width:1050px;
+ margin:auto;
+ display:grid;
+ grid-template-columns:minmax(280px,570px) minmax(230px,1fr);
+ gap:20px;
+ align-items:start;
+}
+
+.board-side{
+ min-width:0;
+}
+
+.board-meta{
+ width:min(100%,570px);
+ margin:0 auto 6px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+}
+
+.timer-panel{
+ display:flex;
+ justify-content:center;
+ margin:0;
+}
+
+.timer-display{
+ min-width:78px;
+ padding:4px 10px;
+ text-align:center;
+ font-family:monospace;
+ font-size:16px;
+ font-weight:bold;
+ border-radius:30px;
+ background:var(--panel);
+ border:1px solid var(--line);
+ box-shadow:var(--shadow);
+}
+
+/* ИГРОВОЕ ПОЛЕ */
+
+.board{
+ position:relative;
+ width:min(100%,570px);
+ aspect-ratio:1;
+ margin:auto;
+ display:grid;
+ grid-template-columns:repeat(9,minmax(0,1fr));
+ grid-template-rows:repeat(9,minmax(0,1fr));
+ gap:0;
+ padding:3px;
+ background:var(--thick);
+ border:2px solid var(--thick);
+ border-radius:8px;
+ overflow:hidden;
+}
+/* ЛИСТОЧКИ В УГОЛКАХ СУДОКУ */
+
+.board-leaf{
+ position:absolute;
+ z-index:5;
+ pointer-events:none;
+ font-size:clamp(13px,2.5vw,20px);
+ line-height:1;
+ filter:drop-shadow(0 1px 2px #16653433);
+ opacity:.9;
+}
+
+.board-leaf.top-left{
+ top:2px;
+ left:2px;
+ transform:rotate(-35deg);
+}
+
+.board-leaf.top-right{
+ top:2px;
+ right:2px;
+ transform:rotate(35deg) scaleX(-1);
+}
+
+.board-leaf.bottom-left{
+ bottom:2px;
+ left:2px;
+ transform:rotate(-125deg);
+}
+
+.board-leaf.bottom-right{
+ bottom:2px;
+ right:2px;
+ transform:rotate(125deg) scaleX(-1);
+}
+
+.cell{
+ min-width:0;
+ min-height:0;
+ padding:0;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ border:1px solid var(--line);
+ border-radius:0;
+ background:var(--cell);
+ color:var(--text);
+ font-size:clamp(22px,5vw,34px);
+ font-weight:500;
+ user-select:none;
+ cursor:pointer;
+}
+
+.cell.given{
+ color:var(--given);
+ font-weight:800;
+}
+
+.cell.user{
+ color:var(--blue);
+ font-weight:700;
+}
+
+.cell.right-thick{
+ border-right:3px solid var(--thick);
+}
+
+.cell.bottom-thick{
+ border-bottom:3px solid var(--thick);
+}
+
+.cell.active{
+ background:var(--blue-light)!important;
+ outline:2px solid var(--blue);
+ outline-offset:-2px;
+ position:relative;
+ z-index:2;
+}
+
+.cell.row-highlight,
+.cell.col-highlight,
+.cell.block-highlight{
+ background:var(--blue-light);
+}
+
+.cell.same-number{
+ background:#bfdbfe;
+}
+
+.dark-theme .cell.same-number{
+ background:#365b83;
+}
+
+.cell.completed{
+ background:var(--green)!important;
+ color:var(--green-text)!important;
+}
+/* ПОДСВЕТКА ПОЛНОСТЬЮ СОБРАННОЙ ЦИФРЫ */
+
+.cell.digit-complete:not(.completed){
+ background:#fef3c7!important;
+ color:#92400e!important;
+ box-shadow:inset 0 0 0 2px #f59e0b;
+}
+
+.dark-theme .cell.digit-complete:not(.completed){
+ background:#665126!important;
+ color:#fde68a!important;
+ box-shadow:inset 0 0 0 2px #eab308;
+}
+
+/* ПРАЗДНИЧНЫЕ БАБОЧКИ */
+
+.butterfly-celebration{
+ position:fixed;
+ inset:0;
+ z-index:350;
+ overflow:hidden;
+ pointer-events:none;
+}
+
+.flying-butterfly{
+ position:absolute;
+ left:50%;
+ top:50%;
+ font-size:clamp(25px,5vw,45px);
+ opacity:0;
+ animation:butterflyFly 3s ease-out forwards;
+ filter:drop-shadow(0 3px 5px #0002);
+}
+
+@keyframes butterflyFly{
+ 0%{
+  transform:translate(-50%,-50%) scale(.2) rotate(0deg);
+  opacity:0;
+ }
+ 12%{
+  opacity:1;
+ }
+ 100%{
+  transform:translate(
+   calc(-50% + var(--fly-x)),
+   calc(-50% + var(--fly-y))
+  ) scale(1.1) rotate(var(--fly-rotate));
+  opacity:0;
+ }
+}
+
+.cell.error{
+ background:var(--red)!important;
+ color:#b91c1c!important;
+}
+
+/* ПАНЕЛЬ УПРАВЛЕНИЯ */
+
+.side-panel{
+ display:flex;
+ flex-direction:column;
+ gap:12px;
+}
+
+.panel-box{
+ padding:14px;
+ background:var(--panel);
+ border:1px solid var(--line);
+ border-radius:13px;
+ box-shadow:var(--shadow);
+}
+
+.panel-box h3{
+ margin:0 0 12px;
+ font-size:17px;
+}
+
+.level-selector{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:6px;
+}
+
+.level-selector button{
+ padding:10px 5px;
+ font-size:13px;
+ background:#e2e8f0;
+ color:#334155;
+}
+
+.level-selector button.active-level{
+ background:#2563eb;
+ color:white;
+}
+
+.number-pad{
+ display:grid;
+ grid-template-columns:repeat(5,1fr);
+ gap:6px;
+}
+
+.number-pad button{
+ padding:12px 4px;
+ font-size:19px;
+ background:#e0edff;
+ color:#1e40af;
+}
+
+.dark-theme .number-pad button{
+ background:#354e70;
+ color:#eaf3ff;
+}
+
+.number-pad button.erase{
+ grid-column:span 2;
+ font-size:14px;
+ background:#fee2e2;
+ color:#991b1b;
+}
+
+/* РЯД ЦИФР ДЛЯ ВВОДА БЕЗ ЭКРАННОЙ КЛАВИАТУРЫ */
+.digit-picker{
+ display:grid;
+ grid-template-columns:repeat(9,minmax(0,1fr));
+ gap:5px;
+ margin-top:10px;
+}
+.digit-picker button{
+ min-width:0;
+ padding:8px 2px 5px;
+ border:1px solid var(--line);
+ border-radius:9px;
+ background:var(--panel);
+ color:#111827;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:2px;
+}
+.digit-picker .digit-number{
+ font-size:clamp(19px,3vw,25px);
+ line-height:1.05;
+ font-weight:900;
+ color:#111111;
+}
+.digit-picker .digit-remaining{
+ font-size:11px;
+ line-height:1;
+ font-weight:800;
+ color:#16a34a;
+}
+.digit-picker button:disabled{
+ opacity:.45;
+ cursor:default;
+}
+.digit-picker button.selected-digit{
+ background:#dcfce7;
+ border:2px solid #16a34a;
+}
+.fix-button{
+ width:100%;
+ margin-top:8px;
+ padding:9px 8px;
+ background:var(--blue-light);
+ color:var(--text);
+ border:1px solid var(--line);
+ font-size:13px;
+ font-weight:600;
+ border-radius:8px;
+}
+
+.fix-button:active{
+ transform:scale(0.98);
+}
+
+@media(max-width:720px){
+ .fix-button{
+  margin-top:6px;
+  padding:8px 5px;
+  font-size:12px;
+ }
+}
+.undo-ad-button{
+ width:100%;
+ margin-top:8px;
+ padding:9px 8px;
+ background:#64748b;
+ color:white;
+ font-size:13px;
+}
+@media(max-width:720px){
+ .digit-picker{gap:3px;margin-top:7px}
+ .digit-picker button{padding:6px 1px 4px;border-radius:7px}
+ .digit-picker .digit-number{font-size:clamp(18px,5vw,23px)}
+ .digit-picker .digit-remaining{font-size:10px}
+ .undo-ad-button{margin-top:6px;padding:8px 5px;font-size:12px}
+}
+
+.action-buttons{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:7px;
+}
+
+.action-buttons button{
+ background:#2563eb;
+ color:white;
+ padding:11px 5px;
+ font-size:13px;
+ min-width:0;
+ white-space:nowrap;
+}
+
+.action-buttons button.secondary-action{
+ background:#64748b;
+}
+
+.action-buttons button.solve-action{
+ background:#0f766e;
+}
+
+.stat-row,.time-row{
+ display:flex;
+ justify-content:space-between;
+ gap:8px;
+ padding:7px 0;
+ border-bottom:1px solid var(--line);
+ font-size:14px;
+}
+
+.stat-row:last-child,.time-row:last-child{
+ border-bottom:0;
+}
+
+.stat-row span:last-child,
+.time-row span:last-child{
+ font-weight:bold;
+}
+
+.message{
+ display:none;
+ min-height:22px;
+ text-align:center;
+ font-size:13px;
+ color:var(--blue);
+ font-weight:600;
+ margin-top:10px;
+}
+
+/* НАСТРОЙКИ */
+
+.settings-modal{
+ position:fixed;
+ inset:0;
+ z-index:200;
+ display:none;
+ justify-content:center;
+ align-items:center;
+ padding:15px;
+ background:#0009;
+}
+
+.settings-content{
+ width:min(400px,100%);
+ padding:24px;
+ position:relative;
+ border-radius:17px;
+ background:var(--panel);
+ color:var(--text);
+ box-shadow:0 15px 45px #0004;
+}
+
+.settings-content h2{
+ margin:0 0 20px;
+}
+
+.close-settings{
+ position:absolute;
+ right:12px;
+ top:9px;
+ background:transparent;
+ color:var(--text);
+ font-size:25px;
+ padding:3px 9px;
+}
+
+.settings-row{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:12px;
+ margin:17px 0;
+}
+
+.settings-row select{
+ padding:8px;
+ border-radius:8px;
+ border:1px solid var(--line);
+ background:var(--bg);
+ color:var(--text);
+}
+
+.switch{
+ position:relative;
+ width:46px;
+ height:24px;
+ display:inline-block;
+ flex-shrink:0;
+}
+
+.switch input{
+ opacity:0;
+ width:0;
+ height:0;
+}
+
+.slider{
+ position:absolute;
+ inset:0;
+ border-radius:20px;
+ background:#94a3b8;
+ cursor:pointer;
+ transition:.2s;
+}
+
+.slider:before{
+ content:"";
+ position:absolute;
+ width:18px;
+ height:18px;
+ left:3px;
+ bottom:3px;
+ border-radius:50%;
+ background:white;
+ transition:.2s;
+}
+
+.switch input:checked + .slider{
+ background:#3b82f6;
+}
+
+.switch input:checked + .slider:before{
+ transform:translateX(22px);
+}
+
+.settings-note{
+ font-size:12px;
+ opacity:.65;
+ margin-top:15px;
+}
+/* ИМЯ И ПРИВЕТСТВИЕ */
+
+.greeting-text{
+ text-align:center;
+ font-size:18px;
+ font-weight:700;
+ color:#15803d;
+ margin:-7px 0 8px;
+ min-height:24px;
+}
+
+.name-settings-row{
+ align-items:flex-start;
+ flex-direction:column;
+}
+
+.name-settings-row strong{
+ display:block;
+ margin-top:5px;
+ color:var(--blue);
+}
+
+.change-name-btn{
+ width:100%;
+ background:#0f766e;
+ color:white;
+ padding:11px 8px;
+ font-size:13px;
+}
+
+.name-modal{
+ position:fixed;
+ inset:0;
+ z-index:500;
+ display:none;
+ justify-content:center;
+ align-items:center;
+ padding:18px;
+ background:#000b;
+}
+
+.name-content{
+ width:min(360px,100%);
+ padding:27px 22px;
+ border-radius:20px;
+ text-align:center;
+ background:var(--panel);
+ color:var(--text);
+ box-shadow:0 15px 45px #0005;
+}
+
+.name-content h2{
+ margin:5px 0 12px;
+}
+
+.name-content p{
+ opacity:.75;
+ margin:0 0 18px;
+}
+
+.name-decoration{
+ font-size:27px;
+ margin-bottom:10px;
+}
+
+.name-content input{
+ width:100%;
+ padding:13px;
+ border:1px solid var(--line);
+ border-radius:10px;
+ background:var(--bg);
+ color:var(--text);
+ font-size:17px;
+ text-align:center;
+ outline:none;
+}
+
+.name-content input:focus{
+ border-color:var(--blue);
+}
+
+.name-content button{
+ width:100%;
+ margin-top:14px;
+ padding:13px;
+ background:#15803d;
+ color:white;
+ font-size:16px;
+}
+
+.name-content .cancel-name-btn{
+ margin-top:8px;
+ background:#64748b;
+}
+
+/* ОКНО ЗАВЕРШЕНИЯ */
+
+.result-modal{
+ position:fixed;
+ inset:0;
+ z-index:300;
+ display:none;
+ justify-content:center;
+ align-items:center;
+ padding:15px;
+ background:#0009;
+}
+
+.result-content{
+ width:min(380px,100%);
+ padding:25px;
+ text-align:center;
+ border-radius:18px;
+ background:var(--panel);
+ color:var(--text);
+ box-shadow:0 15px 45px #0004;
+}
+
+.result-content h2{margin-top:0}
+
+.result-content button{
+ margin:5px;
+ background:#2563eb;
+ color:white;
+}
+
+/* КРАСИВОЕ ПРОЩАНИЕ */
+.exit-content{
+ background:
+  radial-gradient(ellipse at top,#dcfce7 0%,transparent 65%),
+  var(--panel);
+}
+.exit-decoration{font-size:25px;margin-bottom:12px}
+.exit-wish{color:#15803d;font-weight:700;line-height:1.5}
+.exit-confirm{background:#64748b!important}
+body.dark-theme .exit-content{
+ background:
+  radial-gradient(ellipse at top,#24533e 0%,transparent 65%),
+  var(--panel);
+}
+body.dark-theme .exit-wish{color:#86efac}
+
+/* ТЕЛЕФОН */
+
+@media(max-width:720px){
+ body{padding:10px}
+ .game-layout{
+  grid-template-columns:1fr;
+  max-width:570px;
+  gap:5px;
+ }
+ .game-header{
+  justify-content:center;
+  margin-bottom:10px;
+ }
+ .game-header h1{
+  width:100%;
+  text-align:center;
+  font-size:27px;
+ }
+ .header-buttons{justify-content:center}
+ .board{width:min(100%,540px)}
+ .side-panel{
+  display:grid;
+  grid-template-columns:1fr;
+ }
+ .cell{font-size:clamp(22px,6vw,34px)}
+ .number-pad button{padding:10px 3px}
+}
+
+@media(max-width:720px){
+ body{padding:5px}
+ .game-header{gap:5px;margin-bottom:5px}
+ .game-header h1{font-size:22px}
+ .header-buttons button{padding:7px 9px;font-size:12px}
+ .game-layout{gap:6px}
+ .difficulty-top{padding:7px 9px;margin-bottom:5px}
+ .difficulty-top h3{margin:0 0 5px;font-size:14px}
+ .level-selector{display:flex;gap:5px}
+ .level-selector button{flex:1;padding:7px 4px;font-size:12px}
+ .level-indicator{font-size:13px;margin:2px 0 4px;letter-spacing:1px}
+ .board-meta{margin-bottom:4px;width:min(100%,540px)}
+ .timer-panel{margin:0}
+ .timer-display{min-width:68px;padding:2px 7px;font-size:14px}
+ .level-indicator{font-size:11px;letter-spacing:.5px}
+ .board{
+ width:min(100%, min(600px, calc(100vw - 10px)));
+ aspect-ratio:0.95;
+ padding:2px;
+}
+ .cell{font-size:clamp(24px,6.5vw,36px)}
+ .message{margin:4px 0;font-size:12px}
+ .side-panel{display:grid;grid-template-columns:1fr;gap:2px;margin-top:0}
+ .side-panel .panel-box:first-child{grid-column:1/-1}
+ .panel-box{padding:5px;margin:0}
+ .panel-box h3{display:none}
+ .number-pad{gap:3px}
+ .number-pad button{padding:7px 2px;font-size:13px}
+ .action-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .action-buttons button{padding:7px 2px;font-size:10px;min-width:0;white-space:nowrap}
+}
+@media(max-width:720px){
+ .ad-slot{height:52px;margin:0 auto 5px;font-size:10px}
+ .game-header{margin-bottom:5px}
+}
+@media(max-width:380px){
+ body{padding:3px}
+ .menu-screen::before,.menu-screen::after{font-size:22px;opacity:.55}
+ .menu-top-leaves{font-size:23px;letter-spacing:2px;margin-bottom:-10px}
+ .board{width:min(100%, calc(100vw - 12px))}
+ .cell{font-size:24px}
+ .panel-box{padding:6px}
+ .action-buttons button{font-size:10px;padding-left:2px;padding-right:2px}
+ .side-panel{gap:4px}
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- ГЛАВНОЕ МЕНЮ -->
+<div class="menu-screen" id="mainMenu">
+ <div class="menu-top-leaves" aria-hidden="true">🌿 🍃 🌿</div>
+ <h1>Судоку для Вас</h1>
+ <div class="subtitle">Время для любимой головоломки</div>
+<div class="greeting-text" id="greetingText"></div>
+ <button class="menu-btn" onclick="startGame()">Начать игру</button>
+ <button class="menu-btn menu-settings" onclick="openSettings()">Настройки ⚙️</button>
+
+  <section class="panel-box menu-stats">
+   <h3>📊 Твоя статистика</h3>
+   <div class="stat-row"><span>Лёгких решено:</span><span id="statEasy">0</span></div>
+   <div class="stat-row"><span>Средних решено:</span><span id="statMedium">0</span></div>
+   <div class="stat-row"><span>Сложных решено:</span><span id="statHard">0</span></div>
+   <h3 class="best-time-title">🏆 Лучшее время</h3>
+   <div class="time-row"><span>Лёгкий:</span><span id="bestTimeEasy">--:--</span></div>
+   <div class="time-row"><span>Средний:</span><span id="bestTimeMedium">--:--</span></div>
+   <div class="time-row"><span>Сложный:</span><span id="bestTimeHard">--:--</span></div>
+  </section>
+</div>
+
+<!-- РЕЗЕРВ ПОД РЕКЛАМУ. Позже сюда подключается рекламный баннер. -->
+<div class="ad-slot" id="adSlot">Место для рекламного баннера</div>
+
+<!-- ШАПКА -->
+<div class="game-header">
+ <h1>Судоку для Вас</h1>
+ <div class="header-buttons">
+  <button class="secondary-btn" onclick="showMenu()">Меню</button>
+  <button class="secondary-btn" onclick="newGame(currentLevel)">Новая игра</button>
+  <button class="secondary-btn" onclick="requestRestart()">Начать заново</button>
+  <button class="secondary-btn" onclick="openSettings()">⚙️ Настройки</button>
+  <button class="secondary-btn" onclick="askExit()">Выход</button>
+ </div>
+</div>
+
+<!-- ИГРА -->
+<main class="game-layout" id="gamePanel" style="display:none">
+
+ <section class="board-side">
+  <section class="panel-box difficulty-top">
+   <h3>Уровень сложности</h3>
+   <div class="level-selector">
+    <button onclick="newGame('easy')">Лёгкий</button>
+    <button onclick="newGame('medium')" class="active-level">Средний</button>
+    <button onclick="newGame('hard')">Сложный</button>
+   </div>
+  </section>
+  <div class="board-meta">
+   <div class="level-indicator">УРОВЕНЬ <span id="levelNumber">1</span></div>
+   <div class="timer-panel">
+    <div class="timer-display" id="timer">00:00</div>
+   </div>
+  </div>
+
+  <div class="board" id="sudokuBoard"></div>
+  <div class="message" id="gameMessage">Выбери пустую клетку, затем нажми цифру внизу.</div>
+ </section>
+
+ <aside class="side-panel">
+
+
+  <section class="panel-box action-panel">
+   <div class="action-buttons">
+    <button id="checkButton" onclick="checkBoard()">Проверить</button>
+    <button id="hintButton" onclick="getHint()">Подсказка</button>
+   </div>
+   <div class="digit-picker" id="digitPicker" aria-label="Выбор цифры">
+    <button type="button" onclick="enterNumber(1)"><span class="digit-number">1</span><span class="digit-remaining" id="remaining-1">0</span></button>
+    <button type="button" onclick="enterNumber(2)"><span class="digit-number">2</span><span class="digit-remaining" id="remaining-2">0</span></button>
+    <button type="button" onclick="enterNumber(3)"><span class="digit-number">3</span><span class="digit-remaining" id="remaining-3">0</span></button>
+    <button type="button" onclick="enterNumber(4)"><span class="digit-number">4</span><span class="digit-remaining" id="remaining-4">0</span></button>
+    <button type="button" onclick="enterNumber(5)"><span class="digit-number">5</span><span class="digit-remaining" id="remaining-5">0</span></button>
+    <button type="button" onclick="enterNumber(6)"><span class="digit-number">6</span><span class="digit-remaining" id="remaining-6">0</span></button>
+    <button type="button" onclick="enterNumber(7)"><span class="digit-number">7</span><span class="digit-remaining" id="remaining-7">0</span></button>
+    <button type="button" onclick="enterNumber(8)"><span class="digit-number">8</span><span class="digit-remaining" id="remaining-8">0</span></button>
+    <button type="button" onclick="enterNumber(9)"><span class="digit-number">9</span><span class="digit-remaining" id="remaining-9">0</span></button>
+   </div>
+   <button class="fix-button" type="button" onclick="requestFixWithNativeAd()">Исправить</button>
+   <button class="undo-ad-button" id="undoAdButton" onclick="requestUndoWithAd()">↶ Отменить последний ход</button>
+  </section>
+
+
+
+ </aside>
+</main>
+
+<!-- НАСТРОЙКИ -->
+<div class="settings-modal" id="settingsModal">
+ <div class="settings-content">
+  <button class="close-settings" onclick="closeSettings()">×</button>
+  <h2>Настройки</h2>
+<div class="settings-row name-settings-row">
+ <div>
+  <div>👤 Имя игрока</div>
+  <strong id="playerNameDisplay">Не указано</strong>
+ </div>
+ <button class="change-name-btn" onclick="requestNameChange()">
+  🎬 Изменить имя за рекламу
+ </button>
+</div>
+
+  <div class="settings-row">
+   <span>Оформление</span>
+   <select id="themeSelect" onchange="changeTheme(this.value)">
+    <option value="light">Светлая тема</option>
+    <option value="dark">Тёмная тема</option>
+   </select>
+  </div>
+<div class="settings-row">
+   <span>Вибрация</span>
+   <label class="switch">
+    <input type="checkbox" id="vibrationToggle" checked>
+    <span class="slider"></span>
+   </label>
+  </div>
+
+  <div class="settings-row">
+   <span>Музыка</span>
+   <label class="switch">
+    <input type="checkbox" id="musicToggle" checked>
+    <span class="slider"></span>
+   </label>
+  </div>
+
+  <div class="settings-row">
+   <span>Звук нажатия</span>
+   <label class="switch">
+    <input type="checkbox" id="clickToggle">
+    <span class="slider"></span>
+   </label>
+  </div>
+
+  <div class="settings-row">
+   <span>Подсветка ошибок</span>
+   <label class="switch">
+    <input type="checkbox" id="errorToggle" checked>
+    <span class="slider"></span>
+   </label>
+  </div>
+
+  <div class="settings-note">Настройки и результаты сохраняются в этом браузере.</div>
+ </div>
+</div>
+
+<!-- ПРАЗДНИЧНЫЙ ВЫЛЕТ БАБОЧЕК -->
+<div id="butterflyCelebration" class="butterfly-celebration" style="display:none"></div>
+<!-- ПЕРВОЕ ЗНАКОМСТВО С ИГРОКОМ -->
+<div class="name-modal" id="firstNameModal">
+ <div class="name-content">
+  <div class="name-decoration">🌿 🍃 🌿</div>
+  <h2>Добро пожаловать!</h2>
+  <p>Как тебя зовут?</p>
+  <input
+   id="firstNameInput"
+   type="text"
+   maxlength="24"
+   autocomplete="given-name"
+   placeholder="Введи своё имя"
+  >
+  <button onclick="saveFirstName()">Начать игру 🌸</button>
+ </div>
+</div>
+
+<!-- ИЗМЕНЕНИЕ ИМЕНИ -->
+<div class="name-modal" id="changeNameModal">
+ <div class="name-content">
+  <h2>Новое имя</h2>
+  <p>Введи, как к тебе обращаться</p>
+  <input
+   id="newNameInput"
+   type="text"
+   maxlength="24"
+   autocomplete="given-name"
+   placeholder="Новое имя"
+  >
+  <button onclick="saveChangedName()">Сохранить</button>
+  <button class="cancel-name-btn" onclick="closeNameChange()">Отмена</button>
+ </div>
+</div>
+<!-- ПРОЩАНИЕ ПЕРЕД ВЫХОДОМ -->
+<div class="result-modal" id="exitModal">
+ <div class="result-content exit-content">
+  <div class="exit-decoration">🌿 🍃 🌸 🍃 🌿</div>
+  <h2 id="exitTitle">До новых встреч!</h2>
+  <p id="exitText">Спасибо, что провёл время с нами!</p>
+  <p class="exit-wish" id="exitWish">Пусть настроение будет чудесным!</p>
+  <button onclick="cancelExit()">Остаться</button>
+  <button class="exit-confirm" onclick="confirmExit()">Завершить игру</button>
+ </div>
+</div>
+
+<!-- РЕЗУЛЬТАТ -->
+<div class="result-modal" id="resultModal">
+ <div class="result-content">
+  <h2 id="resultTitle">Молодец!</h2>
+  <p id="resultText"></p>
+  <button onclick="closeResult()">Продолжить</button>
+  <button onclick="goToNextLevel()">Следующий уровень</button>
+ </div>
+</div>
+
+<script>
+/* СОСТОЯНИЕ ИГРЫ */
+
+let solution=[];
+let puzzle=[];
+let givenCells=new Set();
+let autoNextTimer=null;
+let activeCell=null;
+let currentDifficulty="medium";
+let timerInterval=null;
+let startTime=0;
+let elapsedTime=0;
+let gameFinished=false;
+let gameStarted=false;
+let vibrationEnabled=true;
+let lastCompletedUnits=new Set();
+let moveHistory=[];
+let selectedDigit=null;
+let winStreak=Math.max(0,Number(localStorage.getItem("sudokuWinStreak")||0));
+
+function vibrateOnCompletion(){
+ if(!vibrationEnabled)return;
+
+ // В Android WebView используем нативный мост, если он подключён.
+ try{
+  if(window.AndroidHaptics && typeof window.AndroidHaptics.vibrate==="function"){
+   window.AndroidHaptics.vibrate(65);
+   return;
+  }
+ }catch(error){
+  // Если нативный мост недоступен, пробуем стандартную вибрацию браузера.
+ }
+
+ if(navigator.vibrate){
+  navigator.vibrate(65);
+ }
+}
+
+let currentLevel=1;
+
+
+function getLevelConfig(difficulty){
+ if(difficulty==="easy"){
+  return {difficulty:"easy",remove:35};
+ }
+
+ if(difficulty==="medium"){
+  return {difficulty:"medium",remove:45};
+ }
+
+ return {difficulty:"hard",remove:52};
+}
+const $=id=>document.getElementById(id);
+
+/* АВТОМАТИЧЕСКОЕ СОХРАНЕНИЕ ИГРЫ */
+
+const SAVE_KEY="sudoku_saved_game";
+const SAVE_PREFIX="sudoku_saved_game_";
+
+function saveGame(){
+ try{
+if(startTime && gameStarted && !gameFinished){
+ elapsedTime+=Math.floor((Date.now()-startTime)/1000);
+ startTime=Date.now();
+}
+  const data={
+   solution,
+   puzzle,
+   givenCells:[...givenCells],
+   currentDifficulty,
+   currentLevel,
+   elapsedTime,
+   gameFinished,
+   gameStarted,
+   moveHistory,
+   activeCell:activeCell?.dataset ? {
+    row:activeCell.dataset.row,
+    col:activeCell.dataset.col
+   } : null
+  };
+
+  localStorage.setItem(SAVE_PREFIX+currentDifficulty,JSON.stringify(data));
+  localStorage.setItem("sudoku_last_difficulty",currentDifficulty);
+ }catch(error){
+  console.error("Не удалось сохранить игру:",error);
+ }
+}
+
+function loadGame(){
+ try{
+  const saved=localStorage.getItem(SAVE_PREFIX+currentDifficulty);
+
+  if(!saved)return false;
+
+  const data=JSON.parse(saved);
+
+  if(
+   !Array.isArray(data.solution) ||
+data.solution.length!==9 ||
+!Array.isArray(data.puzzle) ||
+data.puzzle.length!==9 ||
+!data.solution.every(row=>Array.isArray(row)&&row.length===9) ||
+!data.puzzle.every(row=>Array.isArray(row)&&row.length===9)
+  ){
+   return false;
+  }
+
+  if(data.currentDifficulty!==currentDifficulty){
+  return false;
+}
+
+solution=data.solution;
+puzzle=data.puzzle;
+givenCells=new Set(data.givenCells||[]);
+  currentLevel=data.currentLevel||1;
+  elapsedTime=data.elapsedTime||0;
+  gameFinished=!!data.gameFinished;
+  gameStarted=!!data.gameStarted;
+  moveHistory=Array.isArray(data.moveHistory)?data.moveHistory:[];
+
+  activeCell=null;
+
+  return true;
+
+ }catch(error){
+  console.error("Не удалось восстановить игру:",error);
+  return false;
+ }
+}
+
+/* ПЕРЕМЕШИВАНИЕ */
+
+function shuffle(array){
+ const a=[...array];
+
+ for(let i=a.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [a[i],a[j]]=[a[j],a[i]];
+ }
+
+ return a;
+}
+
+/* СОЗДАНИЕ ПОЛНОГО РЕШЕНИЯ */
+
+function generateSolution(){
+ const digits=shuffle([1,2,3,4,5,6,7,8,9]);
+
+ const bands=shuffle([0,1,2]);
+ const rows=[];
+
+ bands.forEach(band=>{
+  shuffle([0,1,2]).forEach(row=>{
+   rows.push(band*3+row);
+  });
+ });
+
+ const stacks=shuffle([0,1,2]);
+ const cols=[];
+
+ stacks.forEach(stack=>{
+  shuffle([0,1,2]).forEach(col=>{
+   cols.push(stack*3+col);
+  });
+ });
+
+ function pattern(r,c){
+  return (r*3+Math.floor(r/3)+c)%9;
+ }
+
+ return rows.map(r=>
+  cols.map(c=>digits[pattern(r,c)])
+ );
+}
+
+/* СОЗДАНИЕ ГОЛОВОЛОМКИ */
+
+function createPuzzle(){
+lastCompletedUnits.clear();
+
+ solution=generateSolution();
+ puzzle=solution.map(row=>[...row]);
+
+ let positions=shuffle(
+  Array.from({length:81},(_,i)=>i)
+ );
+
+ let removeCount=getLevelConfig(currentDifficulty).remove;
+
+ for(let i=0;i<removeCount;i++){
+  const pos=positions[i];
+  const r=Math.floor(pos/9);
+  const c=pos%9;
+  puzzle[r][c]=0;
+ }
+
+ givenCells.clear();
+
+ for(let r=0;r<9;r++){
+  for(let c=0;c<9;c++){
+   if(puzzle[r][c]!==0){
+    givenCells.add(`${r}-${c}`);
+   }
+  }
+ }
+
+ renderBoard();
+ assignCellIds();
+ moveHistory=[];
+ updateDigitCounters();
+}
+
+
+/* ОТРИСОВКА ПОЛЯ */
+
+function renderBoard(){
+ const board=$("sudokuBoard");
+ board.innerHTML="";
+
+ for(let r=0;r<9;r++){
+  for(let c=0;c<9;c++){
+   const cell=document.createElement("button");
+   cell.type="button";
+   cell.className="cell";
+   cell.dataset.row=r;
+   cell.dataset.col=c;
+
+   if(c===2||c===5)cell.classList.add("right-thick");
+   if(r===2||r===5)cell.classList.add("bottom-thick");
+
+   if(givenCells.has(`${r}-${c}`)){
+    cell.textContent=puzzle[r][c];
+    cell.classList.add("given");
+   }else if(puzzle[r][c]!==0){
+    cell.textContent=puzzle[r][c];
+    cell.classList.add("user");
+   }
+
+   cell.addEventListener("click",()=>{
+    setActiveCell(cell);
+    playClick();
+   });
+
+   board.appendChild(cell);
+  }
+ }
+
+ // Декоративные листочки в четырёх уголках поля
+ ["top-left","top-right","bottom-left","bottom-right"].forEach(position=>{
+  const leaf=document.createElement("span");
+  leaf.className="board-leaf "+position;
+  leaf.textContent="🍃";
+  board.appendChild(leaf);
+ });
+
+ activeCell=null;
+ checkLines(false);
+}
+function restorePuzzle(){
+ lastCompletedUnits.clear();
+
+ renderBoard();
+ assignCellIds();
+ updateDigitCounters();
+
+ checkLines(false);
+}
+
+function requestRestart(){
+ if(!confirm("Начать эту головоломку заново? Все введённые цифры будут удалены.")){
+  return;
+ }
+
+ showRestartAd();
+}
+
+function restartCurrentPuzzle(){
+ clearTimeout(autoNextTimer);
+ clearInterval(timerInterval);
+
+ puzzle=solution.map((row,r)=>
+  row.map((value,c)=>givenCells.has(`${r}-${c}`)?value:0)
+ );
+
+ elapsedTime=0;
+ gameFinished=false;
+ gameStarted=true;
+ moveHistory=[];
+ activeCell=null;
+ selectedDigit=null;
+ lastCompletedUnits.clear();
+
+ $("resultModal").style.display="none";
+
+ restorePuzzle();
+ startTimer();
+ saveGame();
+
+ say("Головоломка началась заново. Удачи!");
+}
+
+/* ВЫБОР КЛЕТКИ */
+
+function setActiveCell(cell){
+ if(!cell||!cell.classList.contains("cell"))return;
+
+ document.querySelectorAll(".cell").forEach(c=>{
+  c.classList.remove(
+   "active",
+   "row-highlight",
+   "col-highlight",
+   "block-highlight",
+   "same-number"
+  );
+ });
+
+ const row=Number(cell.dataset.row);
+ const col=Number(cell.dataset.col);
+
+ document.querySelectorAll(".cell").forEach(c=>{
+  const r=Number(c.dataset.row);
+  const k=Number(c.dataset.col);
+
+  if(r===row)c.classList.add("row-highlight");
+  if(k===col)c.classList.add("col-highlight");
+
+  if(
+   Math.floor(r/3)===Math.floor(row/3)&&
+   Math.floor(k/3)===Math.floor(col/3)
+  ){
+   c.classList.add("block-highlight");
+  }
+ });
+
+ cell.classList.add("active");
+ activeCell=cell;
+
+ if(cell.textContent){
+  document.querySelectorAll(".cell").forEach(c=>{
+   if(c.textContent===cell.textContent){
+    c.classList.add("same-number");
+   }
+  });
+ }
+}
+
+/* ВВОД ЦИФР */
+
+function updateDigitCounters(){
+ const undoButton=$("undoAdButton");
+ if(undoButton)undoButton.disabled=gameFinished||moveHistory.length===0;
+
+ for(let digit=1;digit<=9;digit++){
+  const placed=puzzle.flat().filter(value=>value===digit).length;
+  const counter=$("remaining-"+digit);
+  if(counter)counter.textContent=String(Math.max(0,9-placed));
+ }
+}
+
+function enterNumber(number, allowPaidClear=false){
+ if(!activeCell||gameFinished){
+  say("Сначала выбери клетку.");
+  return;
+ }
+ if(activeCell.classList.contains("given")){
+  say("Эту цифру менять нельзя.");
+  return;
+ }
+ const r=Number(activeCell.dataset.row);
+ const c=Number(activeCell.dataset.col);
+ const previousValue=puzzle[r][c];
+
+ if(previousValue===number)return;
+
+ // Уже поставленную цифру нельзя просто заменить или стереть клавиатурой.
+ // Для этого есть «Исправить» за нативную рекламу или отмена последнего хода.
+ if(previousValue!==0&&!allowPaidClear){
+  if(number===0){
+   say("Чтобы убрать эту цифру, нажми «Исправить» или «Отменить последний ход».");
+  }else{
+   say("Чтобы изменить эту цифру, нажми «Исправить» или «Отменить последний ход».");
+  }
+  return;
+ }
+
+ moveHistory.push({row:r,col:c,previousValue:previousValue,newValue:number});
+ puzzle[r][c]=number;
+ activeCell.textContent=number===0?"":String(number);
+ activeCell.classList.toggle("user",number!==0);
+ activeCell.classList.remove("error","completed");
+ playClick();
+ checkLines();
+ updateDigitCounters();
+ saveGame();
+ setActiveCell(activeCell);
+ if(number!==0)say("Цифра записана.");
+ else say("Клетка очищена.");
+ const solved=puzzle.every((row,r)=>row.every((value,c)=>value===solution[r][c]));
+ if(solved)finishGame();
+}
+
+let pendingFixCell=null;
+
+function requestFixWithNativeAd(){
+ if(!activeCell||gameFinished){
+  say("Сначала выбери клетку с цифрой игрока.");
+  return;
+ }
+ if(activeCell.classList.contains("given")){
+  say("Исходные цифры головоломки менять нельзя.");
+  return;
+ }
+ const row=Number(activeCell.dataset.row);
+ const col=Number(activeCell.dataset.col);
+ if(!puzzle[row][col]){
+  say("В выбранной клетке пока нет цифры.");
+  return;
+ }
+ pendingFixCell={row,col};
+ say("Загружаем рекламную карточку…");
+ requestNativeAd("fix");
+}
+
+function clearSelectedCellAfterNativeAd(){
+ if(!pendingFixCell)return;
+ const target=$("cell-"+pendingFixCell.row+"-"+pendingFixCell.col);
+ pendingFixCell=null;
+ if(!target||target.classList.contains("given"))return;
+ setActiveCell(target);
+ enterNumber(0,true);
+}
+
+/* ОТМЕНА ПОСЛЕДНЕГО ХОДА ПОСЛЕ РЕКЛАМЫ */
+function undoLastMove(){
+ if(!moveHistory.length){
+  say("Пока нет ходов, которые можно отменить.");
+  return;
+ }
+
+ const move=moveHistory[moveHistory.length-1];
+ const cell=$("cell-"+move.row+"-"+move.col);
+
+ if(!cell){
+  say("Не удалось найти клетку для отмены.");
+  return;
+ }
+
+ moveHistory.pop();
+ puzzle[move.row][move.col]=move.previousValue;
+ cell.textContent=move.previousValue===0?"":String(move.previousValue);
+ cell.classList.toggle("user",move.previousValue!==0);
+ cell.classList.remove("error","completed");
+
+ setActiveCell(cell);
+ checkLines();
+ updateDigitCounters();
+ saveGame();
+ say("Последний ход отменён.");
+}
+
+function requestUndoWithAd(){
+ if(!moveHistory.length){
+  say("Пока нет ходов, которые можно отменить.");
+  return;
+ }
+
+ // Пока рекламный SDK не подключён — разрешаем отмену бесплатно.
+ if(!window.AndroidAds || typeof window.AndroidAds.showRewardedAd!=="function"){
+  undoLastMove();
+  return;
+ }
+
+ const requestId="undo_"+Date.now()+"_"+Math.floor(Math.random()*1000000);
+ window.pendingUndoAdRequest=requestId;
+
+ try{
+  window.AndroidAds.showRewardedAd(requestId);
+  say("Загружаем рекламу…");
+ }catch(error){
+  window.pendingUndoAdRequest=null;
+  undoLastMove();
+ }
+}
+
+// Отдельный callback отмены хода — не конфликтует с рекламой смены имени.
+
+window.onUndoRewardAdResult=function(requestId,result){
+ if(!window.pendingUndoAdRequest || requestId!==window.pendingUndoAdRequest)return;
+
+ window.pendingUndoAdRequest=null;
+
+ if(result==="rewarded"){
+  undoLastMove();
+ }else if(result==="closed"){
+  say("Чтобы отменить ход за рекламу, нужно досмотреть её до конца.");
+ }else{
+  say("Реклама недоступна. Попробуй ещё раз.");
+ }
+};
+
+/* ВВОД С КЛАВИАТУРЫ */
+
+document.addEventListener("keydown",event=>{
+ if($("settingsModal").style.display==="flex")return;
+ if($("resultModal").style.display==="flex")return;
+ if(!gameStarted||gameFinished)return;
+
+ if(/^[1-9]$/.test(event.key)){
+  enterNumber(Number(event.key));
+ }
+
+ if(event.key==="Backspace"||event.key==="Delete"){
+  enterNumber(0);
+ }
+
+ const row=activeCell?Number(activeCell.dataset.row):0;
+ const col=activeCell?Number(activeCell.dataset.col):0;
+
+ let nextRow=row;
+ let nextCol=col;
+
+ if(event.key==="ArrowUp")nextRow=Math.max(0,row-1);
+ if(event.key==="ArrowDown")nextRow=Math.min(8,row+1);
+ if(event.key==="ArrowLeft")nextCol=Math.max(0,col-1);
+ if(event.key==="ArrowRight")nextCol=Math.min(8,col+1);
+
+ if(
+  ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key)
+ ){
+  event.preventDefault();
+  const next=$(`cell-${nextRow}-${nextCol}`);
+  if(next)setActiveCell(next);
+ }
+});
+
+/* ДЕЛАЕМ КЛЕТКИ ДОСТУПНЫМИ ПО ID */
+
+function assignCellIds(){
+ document.querySelectorAll(".cell").forEach(cell=>{
+  cell.id=`cell-${cell.dataset.row}-${cell.dataset.col}`;
+ });
+}
+
+/* ПОДСВЕТКА СОБРАННЫХ ЛИНИЙ */
+/* ПРОВЕРКА ПОЛНОСТЬЮ СОБРАННЫХ ЦИФР */
+
+function updateCompletedDigits(){
+ document.querySelectorAll(".cell").forEach(cell=>{
+  cell.classList.remove("digit-complete");
+ });
+}
+
+/* ПОДСВЕТКА СОБРАННЫХ ЛИНИЙ И КВАДРАТОВ */
+
+function checkLines(allowVibration=true){
+ document.querySelectorAll(".cell").forEach(c=>{
+  c.classList.remove("completed");
+ });
+
+ const completedNow=new Set();
+
+ function markLine(cells,key,checkVibration=false){
+  if(cells.length!==9)return;
+
+  const values=cells.map(c=>{
+   const r=Number(c.dataset.row);
+   const col=Number(c.dataset.col);
+   return puzzle[r][col];
+  });
+
+  const isCompleted=
+   values.every(v=>v!==0)&&
+   new Set(values).size===9&&
+   cells.every(c=>{
+    const r=Number(c.dataset.row);
+    const col=Number(c.dataset.col);
+    return puzzle[r][col]===solution[r][col];
+   });
+
+  if(isCompleted){
+   cells.forEach(c=>c.classList.add("completed"));
+
+   if(checkVibration){
+    completedNow.add(key);
+   }
+  }
+ }
+
+ // Строки
+ for(let r=0;r<9;r++){
+  const cells=[
+   ...document.querySelectorAll(`.cell[data-row="${r}"]`)
+  ];
+
+  markLine(cells,`row-${r}`,true);
+ }
+
+ // Столбцы — подсвечиваем и учитываем для вибрации
+ for(let c=0;c<9;c++){
+  const cells=[
+   ...document.querySelectorAll(`.cell[data-col="${c}"]`)
+  ];
+
+  markLine(cells,`col-${c}`,true);
+ }
+
+ // Квадраты 3×3
+ for(let br=0;br<3;br++){
+  for(let bc=0;bc<3;bc++){
+   const cells=[];
+
+   for(let r=br*3;r<br*3+3;r++){
+    for(let c=bc*3;c<bc*3+3;c++){
+     const cell=document.querySelector(
+      `.cell[data-row="${r}"][data-col="${c}"]`
+     );
+
+     if(cell)cells.push(cell);
+    }
+   }
+
+   markLine(cells,`block-${br}-${bc}`,true);
+  }
+ }
+
+ // Вибрируем только при новом завершении строки, столбца или квадрата
+ const newlyCompleted=[...completedNow].some(
+  key=>!lastCompletedUnits.has(key)
+ );
+
+ lastCompletedUnits=completedNow;
+
+ if(allowVibration && newlyCompleted){
+  vibrateOnCompletion();
+ }
+
+ if(activeCell&&activeCell.isConnected){
+  activeCell.classList.add("active");
+ }
+
+ // Проверяем, не собрана ли полностью какая-нибудь цифра
+ updateCompletedDigits();
+}
+/* ПРОВЕРКА ОТВЕТА */
+
+function checkBoard(){
+ if(gameFinished)return;
+
+ let allCorrect=true;
+ let emptyCount=0;
+
+ document.querySelectorAll(".cell").forEach(cell=>{
+  cell.classList.remove("error");
+
+  const r=Number(cell.dataset.row);
+  const c=Number(cell.dataset.col);
+  const value=puzzle[r][c];
+
+  if(value===0){
+   emptyCount++;
+   allCorrect=false;
+  }else if(value!==solution[r][c]){
+   allCorrect=false;
+
+   if($("errorToggle").checked){
+    cell.classList.add("error");
+   }
+  }
+ });
+
+ if(allCorrect){
+  finishGame();
+ }else if(emptyCount>0){
+  say(`Осталось заполнить клеток: ${emptyCount}.`);
+ }else{
+  say("Есть ошибки. Проверь подсвеченные клетки.");
+ }
+}
+
+/* ПОДСКАЗКА ТОЛЬКО ПОСЛЕ ПОЛНОГО ПРОСМОТРА REWARDED-РЕКЛАМЫ */
+
+function getHint(){
+ if(gameFinished)return;
+ if(window.pendingHintAdRequest){
+  say("Дождись завершения рекламного ролика.");
+  return;
+ }
+
+ let target=null;
+
+ if(activeCell&&!activeCell.classList.contains("given")){
+  const r=Number(activeCell.dataset.row);
+  const c=Number(activeCell.dataset.col);
+  if(puzzle[r][c]!==solution[r][c])target=activeCell;
+ }
+
+ if(!target){
+  target=[...document.querySelectorAll(".cell")].find(cell=>{
+   const r=Number(cell.dataset.row);
+   const c=Number(cell.dataset.col);
+   return !cell.classList.contains("given")&&puzzle[r][c]!==solution[r][c];
+  });
+ }
+
+ if(!target){
+  say("Все цифры уже стоят правильно!");
+  return;
+ }
+
+ if(!window.AndroidAds||typeof window.AndroidAds.showRewardedAd!=="function"){
+  say("Подсказка будет доступна после подключения рекламы в приложении.");
+  return;
+ }
+
+ const requestId="hint_"+Date.now()+"_"+Math.floor(Math.random()*1000000);
+ window.pendingHintAdRequest=requestId;
+ window.pendingHintCell={
+  row:Number(target.dataset.row),
+  col:Number(target.dataset.col)
+ };
+
+ try{
+  window.AndroidAds.showRewardedAd(requestId);
+  say("Смотри рекламу до конца, чтобы получить подсказку.");
+ }catch(error){
+  window.pendingHintAdRequest=null;
+  window.pendingHintCell=null;
+  say("Не удалось открыть рекламу. Попробуй позже.");
+ }
+}
+
+window.onHintRewardAdResult=function(requestId,earnedReward){
+ if(!window.pendingHintAdRequest||requestId!==window.pendingHintAdRequest)return;
+
+ window.pendingHintAdRequest=null;
+ const position=window.pendingHintCell;
+ window.pendingHintCell=null;
+
+ if(!earnedReward){
+  say("Подсказка не выдана. Чтобы получить её, нужно досмотреть рекламу до конца.");
+  return;
+ }
+
+ if(!position||gameFinished)return;
+ const {row,col}=position;
+ const cell=$("cell-"+row+"-"+col);
+ if(!cell||cell.classList.contains("given"))return;
+
+ puzzle[row][col]=solution[row][col];
+ cell.textContent=String(solution[row][col]);
+ cell.classList.add("user");
+ cell.classList.remove("error");
+
+ setActiveCell(cell);
+ checkLines();
+ updateDigitCounters();
+ saveGame();
+ say("Подсказка готова! Одна цифра открыта.");
+
+ const solved=puzzle.every((line,r)=>line.every((value,c)=>value===solution[r][c]));
+ if(solved)finishGame();
+};
+
+/* ТАЙМЕР */
+
+function updateTimer(){
+ if(!startTime||gameFinished)return;
+
+ const total=elapsedTime+Math.floor((Date.now()-startTime)/1000);
+
+ const minutes=String(Math.floor(total/60)).padStart(2,"0");
+ const seconds=String(total%60).padStart(2,"0");
+
+ $("timer").textContent=`${minutes}:${seconds}`;
+}
+
+function startTimer(){
+ clearInterval(timerInterval);
+ startTime=Date.now();
+
+ updateTimer();
+
+ timerInterval=setInterval(updateTimer,1000);
+}
+
+/* ПРАЗДНИК ЗА КАЖДЫЕ 10 УРОВНЕЙ */
+
+function showButterflyCelebration(){
+
+ const container=$("butterflyCelebration");
+
+ const butterflies=[
+  {x:-180,y:-230,rotate:-35,emoji:"🦋"},
+  {x:160,y:-260,rotate:35,emoji:"🦋"},
+  {x:-260,y:-100,rotate:-50,emoji:"🦋"},
+  {x:250,y:-120,rotate:50,emoji:"🦋"},
+  {x:-280,y:100,rotate:-65,emoji:"🦋"},
+  {x:280,y:120,rotate:65,emoji:"🦋"},
+  {x:-180,y:250,rotate:-30,emoji:"🦋"},
+  {x:180,y:250,rotate:30,emoji:"🦋"},
+  {x:0,y:-300,rotate:15,emoji:"🦋"},
+  {x:0,y:300,rotate:-15,emoji:"🦋"},
+  {x:-100,y:-170,rotate:-45,emoji:"🦋"},
+  {x:110,y:170,rotate:45,emoji:"🦋"},
+  {x:100,y:-180,rotate:40,emoji:"🦋"},
+  {x:-110,y:180,rotate:-40,emoji:"🦋"},
+  {x:300,y:-230,rotate:60,emoji:"🦋"},
+  {x:-300,y:-230,rotate:-60,emoji:"🦋"},
+  {x:300,y:230,rotate:50,emoji:"🦋"},
+  {x:-300,y:230,rotate:-50,emoji:"🦋"}
+ ];
+
+ container.innerHTML="";
+ container.style.display="block";
+
+ butterflies.forEach((item,index)=>{
+
+  const butterfly=document.createElement("span");
+
+  butterfly.className="flying-butterfly";
+  butterfly.textContent=item.emoji;
+
+  butterfly.style.setProperty("--fly-x",item.x+"px");
+  butterfly.style.setProperty("--fly-y",item.y+"px");
+  butterfly.style.setProperty("--fly-rotate",item.rotate+"deg");
+
+  butterfly.style.animationDelay=(index*0.045)+"s";
+
+  container.appendChild(butterfly);
+
+ });
+
+ setTimeout(()=>{
+  container.style.display="none";
+  container.innerHTML="";
+ },4200);
+
+}
+
+/* ЗАВЕРШЕНИЕ ИГРЫ */
+
+/* ЗАВЕРШЕНИЕ ИГРЫ */
+
+function finishGame(){
+ if(gameFinished)return;
+
+ gameFinished=true;
+ winStreak++;
+ localStorage.setItem("sudokuWinStreak",String(winStreak));
+ updateDigitCounters();
+ clearInterval(timerInterval);
+ clearTimeout(autoNextTimer);
+
+ const totalSeconds=elapsedTime+Math.floor((Date.now()-startTime)/1000);
+elapsedTime=totalSeconds;
+const formatted=formatTime(totalSeconds);
+saveGame();
+
+ const stats=readStorage("sudokuStatsLevels",{
+  easy:0,medium:0,hard:0
+ });
+
+ stats[currentDifficulty]++;
+ localStorage.setItem("sudokuStatsLevels",JSON.stringify(stats));
+
+ const records=readStorage("sudokuTimeRecords",{
+  easy:999999,medium:999999,hard:999999
+ });
+
+ let newRecord=false;
+
+ if(totalSeconds<records[currentDifficulty]){
+  records[currentDifficulty]=totalSeconds;
+  newRecord=true;
+  localStorage.setItem("sudokuTimeRecords",JSON.stringify(records));
+ }
+
+ loadStats();
+ loadTimeRecords();
+
+ $("resultTitle").textContent="Поздравляю! 🎉";
+
+ $("resultText").textContent=
+  `Ты решила уровень ${currentLevel} за ${formatted}!`+
+  (newRecord?" Новый рекорд! 🏆":"")+
+  ` Через 3 секунды начнётся уровень ${currentLevel+1}.`;
+
+ $("resultModal").style.display="flex";
+
+ // Бабочки появляются после каждого десятого уровня
+ if(currentLevel%10===0){
+  showButterflyCelebration();
+ }
+
+ say("Молодец! Уровень пройден!");
+
+ autoNextTimer=setTimeout(()=>{
+  goToNextLevel();
+ },3000);
+}
+function startNextLevel(){
+ currentLevel++;
+ newGame(currentLevel);
+}
+
+function goToNextLevel(){
+ clearTimeout(autoNextTimer);
+ $("resultModal").style.display="none";
+
+ // После трёх побед подряд показываем нативную карточку между раундами.
+ if(winStreak>=3){
+  winStreak=0;
+  localStorage.setItem("sudokuWinStreak","0");
+  say("Три победы подряд! Подготавливаем следующий раунд…");
+  requestNativeAd("streak");
+  return;
+ }
+
+ startNextLevel();
+}
+function formatTime(sec){
+ const m=String(Math.floor(sec/60)).padStart(2,"0");
+ const s=String(sec%60).padStart(2,"0");
+ return `${m}:${s}`;
+}
+
+function closeResult(){
+ $("resultModal").style.display="none";
+}
+
+/* НОВАЯ ИГРА */
+
+function newGame(level){
+ clearTimeout(autoNextTimer);
+ clearInterval(timerInterval);
+ 
+ if(typeof level==="string"){
+  saveGame();
+  currentDifficulty=level;
+
+  if(loadGame()){
+
+   if(gameFinished){
+    currentLevel++;
+    elapsedTime=0;
+    gameFinished=false;
+    gameStarted=true;
+    newGame(currentLevel);
+    return;
+   }
+
+   $("levelNumber").textContent=currentLevel;
+   $("resultModal").style.display="none";
+   restorePuzzle();
+   startTimer();
+   gameStarted=true;
+   saveGame();
+   say("С возвращением! Продолжаем игру.");
+   return;
+}
+
+  currentLevel=1;
+  elapsedTime=0;
+  gameFinished=false;
+ }else if(typeof level==="number"){
+  currentLevel=Math.max(1,Math.floor(level));
+  elapsedTime=0;
+ }
+ 
+ moveHistory=[];
+ gameFinished=false;
+ gameStarted=true;
+ activeCell=null;
+
+ $("levelNumber").textContent=currentLevel;
+
+ document.querySelectorAll(".level-selector button").forEach(btn=>{
+  btn.classList.remove("active-level");
+ });
+
+ const buttons=[...document.querySelectorAll(".level-selector button")];
+ const index=["easy","medium","hard"].indexOf(currentDifficulty);
+
+ if(buttons[index])buttons[index].classList.add("active-level");
+
+ $("resultModal").style.display="none";
+
+ createPuzzle();
+ assignCellIds();
+ startTimer();
+
+ saveGame();
+
+ say("Уровень "+currentLevel+". Удачи!");
+}
+
+/* СОЗДАНИЕ И ЗАПУСК */
+
+
+function startGame(){
+ $("mainMenu").style.display="none";
+ $("gamePanel").style.display="grid";
+ gameStarted=true;
+
+ startMusic();
+ currentDifficulty=localStorage.getItem("sudoku_last_difficulty")||"easy";
+ if(loadGame()){
+
+ if(gameFinished){
+  currentLevel++;
+  elapsedTime=0;
+  gameFinished=false;
+  gameStarted=true;
+  newGame(currentLevel);
+  return;
+ }
+
+ $("levelNumber").textContent=currentLevel;
+ gameStarted=true;
+
+ document.querySelectorAll(".level-selector button").forEach(btn=>{
+  btn.classList.remove("active-level");
+ });
+
+ const buttons=[...document.querySelectorAll(".level-selector button")];
+ const index=["easy","medium","hard"].indexOf(currentDifficulty);
+
+ if(buttons[index])buttons[index].classList.add("active-level");
+
+ restorePuzzle();
+ startTimer();
+
+ say("С возвращением! Продолжаем игру.");
+}else{
+ newGame(1);
+};
+}
+
+function showMenu(){
+ saveGame();
+ gameStarted=false;
+ clearInterval(timerInterval);
+ stopMusic();
+
+ $("gamePanel").style.display="none";
+ $("mainMenu").style.display="flex";
+updatePlayerGreeting();
+}
+
+function say(message){
+ const messageBox=$("gameMessage");
+ if(messageBox)messageBox.textContent=message;
+}
+
+/* НАСТРОЙКИ */
+
+function changeTheme(theme){
+ document.body.classList.toggle("dark-theme",theme==="dark");
+
+ localStorage.setItem("sudokuTheme",theme);
+ $("themeSelect").value=theme;
+}
+
+function openSettings(){
+ $("settingsModal").style.display="flex";
+}
+
+function closeSettings(){
+ $("settingsModal").style.display="none";
+}
+/* ЗАГРУЗКА СОХРАНЁННЫХ НАСТРОЕК */
+
+function loadSettings(){
+ const theme=localStorage.getItem("sudokuTheme")||"light";
+ changeTheme(theme);
+
+ musicEnabled=localStorage.getItem("sudokuMusic")!=="false";
+ $("musicToggle").checked=musicEnabled;
+
+ $("clickToggle").checked=
+  localStorage.getItem("sudokuClickSound")==="true";
+
+ vibrationEnabled=
+  localStorage.getItem("sudokuVibration")!=="false";
+
+ $("vibrationToggle").checked=vibrationEnabled;
+
+ $("errorToggle").checked=
+  localStorage.getItem("sudokuError")!=="false";
+}
+/* ИМЯ ИГРОКА И ПРИВЕТСТВИЕ */
+
+function getPlayerName(){
+ return (localStorage.getItem("sudokuPlayerName")||"").trim();
+}
+
+function getGreeting(){
+ const hour=new Date().getHours();
+
+ if(hour>=5&&hour<12)return "Доброе утро";
+ if(hour>=12&&hour<18)return "Добрый день";
+ if(hour>=18&&hour<23)return "Добрый вечер";
+
+ return "Доброй ночи";
+}
+
+function updatePlayerGreeting(){
+ const name=getPlayerName();
+
+ if(!name)return;
+
+ const greeting=$("greetingText");
+ if(greeting){
+  greeting.textContent=
+   getGreeting()+", "+name+"! Рады тебя видеть! 🌿";
+ }
+
+ const display=$("playerNameDisplay");
+ if(display){
+  display.textContent=name;
+ }
+}
+
+function saveFirstName(){
+ const input=$("firstNameInput");
+ const name=input.value.trim();
+
+ if(!name){
+  input.focus();
+  return;
+ }
+
+ localStorage.setItem("sudokuPlayerName",name);
+
+ $("firstNameModal").style.display="none";
+
+ updatePlayerGreeting();
+}
+
+function requestNameChange(){
+ const name=getPlayerName();
+
+ if(!name){
+  alert("Сначала введи своё имя.");
+  return;
+ }
+
+ // Проверяем наличие настоящего рекламного моста Android
+ if(
+  !window.AndroidAds||
+  typeof window.AndroidAds.showRewardedAd!=="function"
+ ){
+  alert("Реклама пока не подключена. Изменение имени станет доступно после подключения рекламного SDK.");
+  return;
+ }
+
+ // Уникальный запрос на просмотр рекламы
+ const requestId=
+  "name_"+Date.now()+"_"+Math.floor(Math.random()*1000000);
+
+ window.pendingNameAdRequest=requestId;
+
+ try{
+  window.AndroidAds.showRewardedAd(requestId);
+ }catch(error){
+  window.pendingNameAdRequest=null;
+  alert("Не удалось открыть рекламу. Попробуй позже.");
+ }
+}
+
+/*
+ Android должен вызвать эту функцию только после
+ подтверждения полного просмотра Rewarded-рекламы.
+*/
+
+window.onNameChangeRewardResult=function(requestId,earnedReward){
+
+ if(!window.pendingNameAdRequest)return;
+
+ if(requestId!==window.pendingNameAdRequest)return;
+
+ window.pendingNameAdRequest=null;
+
+ if(!earnedReward){
+  alert("Просмотр рекламы не завершён. Имя осталось прежним.");
+  return;
+ }
+
+ $("newNameInput").value=getPlayerName();
+ $("changeNameModal").style.display="flex";
+
+ setTimeout(()=>{
+  $("newNameInput").focus();
+ },150);
+};
+
+function saveChangedName(){
+ const input=$("newNameInput");
+ const name=input.value.trim();
+
+ if(!name){
+  input.focus();
+  return;
+ }
+
+ localStorage.setItem("sudokuPlayerName",name);
+
+ $("changeNameModal").style.display="none";
+
+ updatePlayerGreeting();
+
+ alert("Имя изменено! Рады видеть тебя, "+name+"! 🌸");
+}
+
+function closeNameChange(){
+ $("changeNameModal").style.display="none";
+}
+
+function initPlayerName(){
+ const name=getPlayerName();
+
+ if(name){
+  updatePlayerGreeting();
+ }else{
+  $("firstNameModal").style.display="flex";
+
+  setTimeout(()=>{
+   $("firstNameInput").focus();
+  },300);
+ }
+}
+
+/* ПРОЩАНИЕ И ВЫХОД */
+let exitTimer=null;
+let exitInProgress=false;
+let pendingInterstitialAction=null;
+
+function askExit(){
+ const hour=new Date().getHours();
+ const name=getPlayerName();
+ let title="До новых встреч!";
+ let wish="Пусть каждый день приносит радость и улыбки! 🌷";
+
+ if(hour>=5&&hour<12){
+  title="Хорошего дня!";
+  wish="Пусть утро будет добрым, день удачным, а настроение чудесным! ☀️";
+ }else if(hour>=12&&hour<18){
+  title="Приятного дня!";
+  wish="Пусть остаток дня подарит много приятных мгновений! 🌸";
+ }else if(hour>=18&&hour<23){
+  title="Хорошего вечера!";
+  wish="Желаем уютного вечера, отдыха и самых приятных впечатлений! 🌙";
+ }else{
+  title="Доброй ночи!";
+  wish="Пусть ночь будет спокойной, а сны — волшебными! ✨";
+ }
+
+ $("exitTitle").textContent=title;
+ $("exitText").textContent=name
+  ? "Спасибо за игру, "+name+"! Нам было очень приятно провести с тобой время."
+  : "Спасибо, что провёл время с нами! Будем рады новой встрече. 🌿";
+ $("exitWish").textContent=wish;
+ $("exitModal").style.display="flex";
+}
+
+function cancelExit(){
+ clearTimeout(exitTimer);
+ exitInProgress=false;
+ $("exitModal").style.display="none";
+ if(gameStarted&&!gameFinished&&musicEnabled)startMusic();
+}
+
+function confirmExit(){
+ if(exitInProgress)return;
+ exitInProgress=true;
+ clearInterval(timerInterval);
+ clearTimeout(autoNextTimer);
+ stopMusic();
+ $("exitModal").style.display="none";
+ // Небольшая пауза, чтобы игрок успел прочитать пожелание.
+ exitTimer=setTimeout(showExitAd,2200);
+}
+function showRestartAd(){
+ say("Загружаем рекламную карточку перед перезапуском…");
+ requestNativeAd("restart");
+}
+
+function requestNativeAd(action){
+ if(window.AndroidAds&&typeof window.AndroidAds.showNativeAd==="function"){
+  try{
+   window.AndroidAds.showNativeAd(action);
+   return;
+  }catch(error){
+   console.log("Не удалось запросить нативную рекламу:",error);
+  }
+ }
+ // Если нативный рекламный блок недоступен, игра не должна зависать.
+ window.onNativeAdClosed(action,false);
+}
+
+window.onNativeAdClosed=function(action,shown){
+ if(action==="fix"){
+  if(shown){
+   clearSelectedCellAfterNativeAd();
+  }else{
+   pendingFixCell=null;
+   say("Нативная реклама сейчас недоступна. Цифра не изменена.");
+  }
+  return;
+ }
+
+ if(action==="restart"){
+  restartCurrentPuzzle();
+  return;
+ }
+
+ if(action==="streak"){
+  startNextLevel();
+ }
+};
+
+function showExitAd(){
+ if(window.AndroidAds&&typeof window.AndroidAds.showInterstitialAd==="function"){
+  try{
+   pendingInterstitialAction="exit";
+   window.AndroidAds.showInterstitialAd("exit");
+   return;
+  }catch(error){
+   pendingInterstitialAction=null;
+  }
+ }
+ finishExitToMenu();
+}
+
+// Android вызывает callback после закрытия рекламы, ошибки загрузки
+// или невозможности показа. Игровое действие в любом случае продолжается.
+window.onInterstitialAdClosed=function(action){
+ const completedAction=action||pendingInterstitialAction;
+ pendingInterstitialAction=null;
+
+ if(completedAction==="exit"){
+  finishExitToMenu();
+  return;
+ }
+};
+
+function finishExitToMenu(){
+ exitInProgress=false;
+ $("exitModal").style.display="none";
+
+ // В Android закрываем приложение. В обычном браузере возвращаемся в меню.
+ if(window.AndroidAds&&typeof window.AndroidAds.closeApp==="function"){
+  try{
+   window.AndroidAds.closeApp();
+   return;
+  }catch(error){
+   console.log("Не удалось закрыть приложение:",error);
+  }
+ }
+
+ showMenu();
+}
+
+/* ЗВУК НАЖАТИЯ */
+
+let audioContext=null;
+let birdsAudio=new Audio("birds.mp3");
+
+
+function playClick(){
+ if(!$("clickToggle").checked)return;
+
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtx)return;
+
+  if(!audioContext)audioContext=new AudioCtx();
+
+  if(audioContext.state==="suspended"){
+   audioContext.resume();
+  }
+
+  const now=audioContext.currentTime;
+  const oscillator=audioContext.createOscillator();
+  const gain=audioContext.createGain();
+
+  oscillator.type="sine";
+  oscillator.frequency.setValueAtTime(720,now);
+  oscillator.frequency.exponentialRampToValueAtTime(520,now+.09);
+
+  gain.gain.setValueAtTime(.045,now);
+  gain.gain.exponentialRampToValueAtTime(.001,now+.11);
+
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+
+  oscillator.start(now);
+  oscillator.stop(now+.11);
+ }catch(e){}
+}
+
+
+/* НЕЖНАЯ ФОНОВАЯ МУЗЫКА */
+
+let musicTimer=null;
+let musicEnabled=true;
+
+function playMusicNote(frequency,duration,volume){
+ if(!audioContext)return;
+
+ const now=audioContext.currentTime;
+ const oscillator=audioContext.createOscillator();
+ const gain=audioContext.createGain();
+
+ oscillator.type="sine";
+ oscillator.frequency.value=frequency;
+
+ gain.gain.setValueAtTime(.001,now);
+ gain.gain.linearRampToValueAtTime(volume,now+.5);
+ gain.gain.linearRampToValueAtTime(.001,now+duration);
+
+ oscillator.connect(gain);
+ gain.connect(audioContext.destination);
+
+ oscillator.start(now);
+ oscillator.stop(now+duration);
+}
+
+function startMusic(){
+ if(!musicEnabled || !birdsAudio || !gameStarted || document.hidden)return;
+
+ if(musicTimer){
+  clearTimeout(musicTimer);
+  musicTimer=null;
+ }
+
+ birdsAudio.pause();
+ birdsAudio.currentTime=0;
+ birdsAudio.volume=0.25;
+
+ birdsAudio.onended=()=>{
+  if(!musicEnabled || document.hidden || !gameStarted)return;
+
+  musicTimer=setTimeout(()=>{
+   startMusic();
+  },12000);
+ };
+
+ birdsAudio.play().catch(error=>{
+  console.log("Музыка не запустилась:",error);
+ });
+}
+
+function stopMusic(){
+ if(musicTimer){
+  clearTimeout(musicTimer);
+  musicTimer=null;
+ }
+
+ if(birdsAudio){
+  birdsAudio.pause();
+  birdsAudio.currentTime=0;
+ }
+
+ if(audioContext && audioContext.state==="running"){
+  audioContext.suspend().catch(()=>{});
+ }
+}
+
+/* ПЕРЕКЛЮЧАТЕЛЬ МУЗЫКИ */
+
+$("musicToggle").addEventListener("change",()=>{
+ musicEnabled=$("musicToggle").checked;
+
+ localStorage.setItem("sudokuMusic",String(musicEnabled));
+
+ if(musicEnabled){
+  if(gameStarted && !document.hidden){
+   startMusic();
+  }
+ }else{
+  stopMusic();
+ }
+});
+/* ПЕРЕКЛЮЧАТЕЛЬ ВИБРАЦИИ */
+
+$("vibrationToggle").addEventListener("change",()=>{
+ vibrationEnabled=$("vibrationToggle").checked;
+
+ localStorage.setItem(
+  "sudokuVibration",
+  String(vibrationEnabled)
+ );
+});
+
+/* ОСТАНОВКА ПРИ СВОРАЧИВАНИИ ПРИЛОЖЕНИЯ */
+
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){
+  saveGame();
+  stopMusic();
+ }else{
+  if(gameStarted && !gameFinished && musicEnabled){
+   startMusic();
+  }
+ }
+});
+
+/* ДОПОЛНИТЕЛЬНАЯ ЗАЩИТА ДЛЯ ANDROID */
+
+window.addEventListener("pagehide",()=>{
+ saveGame();
+ stopMusic();
+});
+
+window.addEventListener("pageshow",()=>{
+ if(!document.hidden && gameStarted && !gameFinished && musicEnabled){
+  startMusic();
+ }
+});
+
+/* УПРАВЛЕНИЕ ФОНОВОЙ МУЗЫКОЙ */
+
+/* СТАТИСТИКА И РЕКОРДЫ */
+
+function readStorage(key,fallback){
+ try{
+  const value=localStorage.getItem(key);
+  return value?JSON.parse(value):fallback;
+ }catch(e){
+  return fallback;
+ }
+}
+
+function loadStats(){
+ const s=readStorage("sudokuStatsLevels",{
+  easy:0,medium:0,hard:0
+ });
+
+ $("statEasy").textContent=s.easy||0;
+ $("statMedium").textContent=s.medium||0;
+ $("statHard").textContent=s.hard||0;
+}
+
+function loadTimeRecords(){
+ const t=readStorage("sudokuTimeRecords",{
+  easy:999999,medium:999999,hard:999999
+ });
+
+ function display(value){
+  return value>=999999?"--:--":formatTime(value);
+ }
+
+ $("bestTimeEasy").textContent=display(t.easy);
+ $("bestTimeMedium").textContent=display(t.medium);
+ $("bestTimeHard").textContent=display(t.hard);
+}
+
+/* ПЕРВОНАЧАЛЬНАЯ ЗАГРУЗКА */
+
+loadSettings();
+loadStats();
+loadTimeRecords();
+initPlayerName();
+/* СОХРАНЕНИЕ ПРИ СВОРАЧИВАНИИ ПРИЛОЖЕНИЯ */
+
+</script>
+
+</body>
+</html>
