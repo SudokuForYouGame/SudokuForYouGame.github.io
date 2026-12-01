@@ -925,7 +925,18 @@ body.dark-theme .exit-wish{color:#86efac}
  .action-buttons button{font-size:10px;padding-left:2px;padding-right:2px}
  .side-panel{gap:4px}
 }
+/* Подгонка игрового поля под высоту окна VK */
+@media (max-height: 850px) {
+  .board {
+    width: min(100%, calc(100vh - 190px), 570px);
+    aspect-ratio: 1;
+  }
 
+  .cell {
+    font-size: clamp(14px, 3.5vh, 28px);
+  }
+}
+ 
 </style>
 </head>
 
