@@ -925,8 +925,43 @@ body.dark-theme .exit-wish{color:#86efac}
  .action-buttons button{font-size:10px;padding-left:2px;padding-right:2px}
  .side-panel{gap:4px}
 }
-/* Компактная раскладка для узких экранов VK (телефоны) */
-@media (max-height: 900px) and (max-width: 899px) {
+/* ЕДИНАЯ АДАПТАЦИЯ ПОД РАЗМЕР ОКНА */
+
+/* Компьютеры и широкие окна VK */
+@media (min-width:721px) {
+  .game-layout {
+    grid-template-columns: minmax(0, min(680px, 60vw)) minmax(230px, 1fr);
+    gap: clamp(10px, 1.8vw, 20px);
+  }
+
+  .board {
+    width: min(100%, 680px, max(180px, calc(100dvh - 330px)));
+    aspect-ratio: 1;
+  }
+
+  .board-meta {
+    width: min(100%, 680px);
+  }
+
+  .cell {
+    font-size: clamp(18px, 2.5vw, 34px);
+  }
+}
+
+/* Телефоны: ширина и высота окна учитываются одновременно */
+@media (max-width:720px) {
+  .ad-slot {
+    display: none;
+  }
+
+  .board {
+    width: min(100%, calc(100vw - 10px), max(180px, calc(100dvh - 170px)));
+    aspect-ratio: 1;
+  }
+}
+
+/* Небольшие окна VK на телефонах и планшетах */
+@media (max-height:650px) and (max-width:899px) {
   body {
     padding: 3px;
   }
@@ -977,14 +1012,14 @@ body.dark-theme .exit-wish{color:#86efac}
   }
 
   .board {
-    width: min(100%, 570px, max(180px, calc(100dvh - 140px)));
+    width: min(100%, max(180px, calc(100dvh - 150px)));
     aspect-ratio: 1;
     padding: 2px;
   }
 
   .cell {
-   font-size: clamp(17px, 3.8vh, 30px);
-}
+    font-size: clamp(16px, 3.8vh, 30px);
+  }
 
   .message {
     margin: 2px 0;
@@ -992,27 +1027,7 @@ body.dark-theme .exit-wish{color:#86efac}
     min-height: 0;
   }
 }
-/* Адаптация игрового поля под монитор */
-@media (min-width: 900px) and (min-height: 650px) {
-  .board {
-    width: min(70vw, 680px, calc(100dvh - 190px));
-    aspect-ratio: 1;
-  }
 
-  .board-meta {
-    width: min(100%, 680px);
-  }
-
-  .cell {
-    font-size: clamp(22px, 2.5vw, 34px);
-  }
-
-  .game-layout {
-    grid-template-columns: minmax(360px, 680px) minmax(230px, 1fr);
-    gap: 18px;
-  }
-}
- 
 </style>
 </head>
 
