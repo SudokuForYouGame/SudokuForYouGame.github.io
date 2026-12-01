@@ -1616,6 +1616,39 @@ function enterNumber(number, allowPaidClear=false){
  if(solved)finishGame();
 }
 
+/* ОБЩИЙ ПОКАЗ REWARDED-РЕКЛАМЫ VK */
+
+let rewardedAdBusy = false;
+
+async function requestRewardedAd(action, onReward, onFail) {
+ if(rewardedAdBusy)return;
+
+ if(typeof window.showVKRewardedAd!=="function"){
+  say("Реклама VK пока не подключена. Действие не выполнено.");
+  if(onFail)onFail();
+  return;
+ }
+
+ rewardedAdBusy=true;
+ say("Загружаем рекламное видео…");
+
+ try{
+  const earned=await window.showVKRewardedAd(action);
+  if(earned){
+   say("Спасибо за просмотр!");
+   if(onReward)onReward();
+  }else{
+   say("Реклама не завершена или недоступна. Действие не выполнено.");
+   if(onFail)onFail();
+  }
+ }catch(error){
+  console.log("Ошибка rewarded-рекламы:",action,error);
+  say("Не удалось показать рекламу. Действие не выполнено.");
+  if(onFail)onFail();
+ }finally{
+  rewardedAdBusy=false;
+ }
+}
 let pendingFixCell=null;
 
 function requestFixWithNativeAd(){
@@ -1634,7 +1667,7 @@ function requestFixWithNativeAd(){
   return;
  }
  pendingFixCell={row,col};
- say("Загружаем рекламную карточку…");
+ say("Загружаем короткую рекламу…");
  requestNativeAd("fix");
 }
 
@@ -1681,22 +1714,27 @@ function requestUndoWithAd(){
   return;
  }
 
- // Пока рекламный SDK не подключён — разрешаем отмену бесплатно.
- if(!window.AndroidAds || typeof window.AndroidAds.showRewardedAd!=="function"){
-  undoLastMove();
+ // В Android используем его рекламный SDK.
+ if(window.AndroidAds&&typeof window.AndroidAds.showRewardedAd==="function"){
+  const requestId="undo_"+Date.now()+"_"+Math.floor(Math.random()*1000000);
+  window.pendingUndoAdRequest=requestId;
+  try{
+   window.AndroidAds.showRewardedAd(requestId);
+   say("Смотри рекламу до конца, чтобы отменить последний ход.");
+  }catch(error){
+   window.pendingUndoAdRequest=null;
+   say("Не удалось открыть рекламу. Ход не отменён.");
+  }
   return;
  }
 
- const requestId="undo_"+Date.now()+"_"+Math.floor(Math.random()*1000000);
- window.pendingUndoAdRequest=requestId;
-
- try{
-  window.AndroidAds.showRewardedAd(requestId);
-  say("Загружаем рекламу…");
- }catch(error){
-  window.pendingUndoAdRequest=null;
-  undoLastMove();
+ // В VK отмена разрешена только после подтверждённого просмотра Rewarded.
+ if(typeof window.showVKRewardedAd==="function"){
+  requestRewardedAd("undo",undoLastMove,()=>{});
+  return;
  }
+
+ say("Реклама пока недоступна. Ход не отменён.");
 }
 
 // Отдельный callback отмены хода — не конфликтует с рекламой смены имени.
@@ -1924,40 +1962,37 @@ function getHint(){
   return;
  }
 
- if(!window.AndroidAds||typeof window.AndroidAds.showRewardedAd!=="function"){
-  say("Подсказка будет доступна после подключения рекламы в приложении.");
-  return;
- }
-
- const requestId="hint_"+Date.now()+"_"+Math.floor(Math.random()*1000000);
- window.pendingHintAdRequest=requestId;
- window.pendingHintCell={
+ const position={
   row:Number(target.dataset.row),
   col:Number(target.dataset.col)
  };
 
- try{
-  window.AndroidAds.showRewardedAd(requestId);
-  say("Смотри рекламу до конца, чтобы получить подсказку.");
- }catch(error){
-  window.pendingHintAdRequest=null;
-  window.pendingHintCell=null;
-  say("Не удалось открыть рекламу. Попробуй позже.");
- }
-}
-
-window.onHintRewardAdResult=function(requestId,earnedReward){
- if(!window.pendingHintAdRequest||requestId!==window.pendingHintAdRequest)return;
-
- window.pendingHintAdRequest=null;
- const position=window.pendingHintCell;
- window.pendingHintCell=null;
-
- if(!earnedReward){
-  say("Подсказка не выдана. Чтобы получить её, нужно досмотреть рекламу до конца.");
+ // В Android используем его рекламный SDK и callback ниже.
+ if(window.AndroidAds&&typeof window.AndroidAds.showRewardedAd==="function"){
+  const requestId="hint_"+Date.now()+"_"+Math.floor(Math.random()*1000000);
+  window.pendingHintAdRequest=requestId;
+  window.pendingHintCell=position;
+  try{
+   window.AndroidAds.showRewardedAd(requestId);
+   say("Смотри рекламу до конца, чтобы получить подсказку.");
+  }catch(error){
+   window.pendingHintAdRequest=null;
+   window.pendingHintCell=null;
+   say("Не удалось открыть рекламу. Подсказка не выдана.");
+  }
   return;
  }
 
+ // В VK подсказка выдаётся только после полного Rewarded-просмотра.
+ if(typeof window.showVKRewardedAd==="function"){
+  requestRewardedAd("hint",()=>applyHintReward(position),()=>{});
+  return;
+ }
+
+ say("Реклама пока недоступна. Подсказка не выдана.");
+}
+
+function applyHintReward(position){
  if(!position||gameFinished)return;
  const {row,col}=position;
  const cell=$("cell-"+row+"-"+col);
@@ -1967,7 +2002,6 @@ window.onHintRewardAdResult=function(requestId,earnedReward){
  cell.textContent=String(solution[row][col]);
  cell.classList.add("user");
  cell.classList.remove("error");
-
  setActiveCell(cell);
  checkLines();
  updateDigitCounters();
@@ -1976,6 +2010,19 @@ window.onHintRewardAdResult=function(requestId,earnedReward){
 
  const solved=puzzle.every((line,r)=>line.every((value,c)=>value===solution[r][c]));
  if(solved)finishGame();
+}
+
+window.onHintRewardAdResult=function(requestId,earnedReward){
+ if(!window.pendingHintAdRequest||requestId!==window.pendingHintAdRequest)return;
+ window.pendingHintAdRequest=null;
+ const position=window.pendingHintCell;
+ window.pendingHintCell=null;
+
+ if(!earnedReward){
+  say("Подсказка не выдана. Чтобы получить её, нужно досмотреть рекламу до конца.");
+  return;
+ }
+ applyHintReward(position);
 };
 
 /* ТАЙМЕР */
@@ -2494,24 +2541,37 @@ function confirmExit(){
  clearTimeout(autoNextTimer);
  stopMusic();
  $("exitModal").style.display="none";
- // Небольшая пауза, чтобы игрок успел прочитать пожелание.
- exitTimer=setTimeout(showExitAd,2200);
+ // Выход бесплатный: никакая реклама перед ним не запускается.
+ exitTimer=setTimeout(finishExitToMenu,2200);
 }
 function showRestartAd(){
- say("Загружаем рекламную карточку перед перезапуском…");
+ say("Загружаем короткую рекламу перед перезапуском…");
  requestNativeAd("restart");
 }
 
 function requestNativeAd(action){
+ // Android: сохраняем существующий рекламный SDK.
  if(window.AndroidAds&&typeof window.AndroidAds.showNativeAd==="function"){
   try{
    window.AndroidAds.showNativeAd(action);
    return;
   }catch(error){
-   console.log("Не удалось запросить нативную рекламу:",error);
+   console.log("Не удалось запросить рекламу Android:",error);
   }
  }
- // Если нативный рекламный блок недоступен, игра не должна зависать.
+
+ // VK: короткий полноэкранный interstitial. Это не маленькая карточка в ленте.
+ if(window.vkBridge&&typeof window.vkBridge.send==="function"){
+  say("Загружаем короткую рекламу…");
+  window.vkBridge.send("VKWebAppShowNativeAds",{ad_format:"interstitial"})
+   .then(result=>window.onNativeAdClosed(action,!!(result&&result.result===true)))
+   .catch(error=>{
+    console.log("Реклама VK недоступна:",action,error);
+    window.onNativeAdClosed(action,false);
+   });
+  return;
+ }
+
  window.onNativeAdClosed(action,false);
 }
 
@@ -2521,17 +2581,22 @@ window.onNativeAdClosed=function(action,shown){
    clearSelectedCellAfterNativeAd();
   }else{
    pendingFixCell=null;
-   say("Нативная реклама сейчас недоступна. Цифра не изменена.");
+   say("Реклама сейчас недоступна. Цифра не изменена.");
   }
   return;
  }
 
  if(action==="restart"){
-  restartCurrentPuzzle();
+  if(shown){
+   restartCurrentPuzzle();
+  }else{
+   say("Реклама не показана. Игра не перезапущена.");
+  }
   return;
  }
 
  if(action==="streak"){
+  // Автопереход после победы не должен блокировать продолжение игры.
   startNextLevel();
  }
 };
@@ -2783,11 +2848,72 @@ initPlayerName();
 
 </script>
 <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+
 <script>
-  if (window.vkBridge) {
-    window.vkBridge.send('VKWebAppInit')
-      .catch(error => console.log('VK Bridge:', error));
+/* ИНИЦИАЛИЗАЦИЯ VK И РЕКЛАМЫ */
+
+window.showVKRewardedAd = async function(action) {
+  if (!window.vkBridge || typeof window.vkBridge.send !== "function") return false;
+
+  let timeoutId;
+  try {
+    const result = await Promise.race([
+      window.vkBridge.send("VKWebAppShowNativeAds", { ad_format: "reward" }),
+      new Promise((_, reject) => {
+        timeoutId = setTimeout(
+          () => reject(new Error("Время ожидания рекламы истекло")),
+          60000
+        );
+      })
+    ]);
+    return !!(result && result.result === true);
+  } catch (error) {
+    console.log("Ошибка рекламы VK:", action, error);
+    return false;
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
+};
+
+
+/* БАННЕР В ВЕРХНЕЙ ЧАСТИ ИГРЫ */
+
+async function showVKBanner() {
+  const slot = document.getElementById("adSlot");
+
+  if (!window.vkBridge) return;
+
+  try {
+    const available = await window.vkBridge.send(
+      "VKWebAppCheckBannerAd"
+    );
+
+    if (available && available.result) {
+      await window.vkBridge.send(
+        "VKWebAppShowBannerAd",
+        { banner_location: "top" }
+      );
+
+      if (slot) slot.textContent = "";
+
+    } else {
+      if (slot) slot.style.display = "none";
+    }
+
+  } catch (error) {
+    console.log("Баннер VK пока недоступен:", error);
+    if (slot) slot.style.display = "none";
+  }
+}
+
+
+/* ЗАПУСК VK BRIDGE */
+
+if (window.vkBridge) {
+  window.vkBridge.send("VKWebAppInit")
+    .then(() => showVKBanner())
+    .catch(error => console.log("VK Bridge:", error));
+}
 </script>
  
 </body>
