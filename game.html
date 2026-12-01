@@ -936,6 +936,52 @@ body.dark-theme .exit-wish{color:#86efac}
     font-size: clamp(14px, 3.5vh, 28px);
   }
 }
+/* Подгонка судоку под короткое окно VK */
+@media (max-height: 800px) {
+  body {
+    padding: 4px;
+  }
+
+  .ad-slot {
+    display: none;
+  }
+
+  .game-header {
+    margin-bottom: 4px;
+    gap: 4px;
+  }
+
+  .game-header h1 {
+    font-size: 22px;
+  }
+
+  .header-buttons button {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+
+  .game-layout {
+    gap: 4px;
+  }
+
+  .difficulty-top {
+    padding: 5px 7px;
+    margin-bottom: 3px;
+  }
+
+  .board-meta {
+    margin-bottom: 3px;
+  }
+
+  .board {
+    width: min(100%, 570px, calc(100vh - 240px));
+    aspect-ratio: 1;
+  }
+
+  .cell {
+    font-size: clamp(14px, 3vh, 26px);
+  }
+}
  
 </style>
 </head>
