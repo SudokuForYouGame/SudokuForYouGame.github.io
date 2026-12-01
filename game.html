@@ -2700,6 +2700,13 @@ initPlayerName();
 /* СОХРАНЕНИЕ ПРИ СВОРАЧИВАНИИ ПРИЛОЖЕНИЯ */
 
 </script>
-
+<script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+<script>
+  if (window.vkBridge) {
+    window.vkBridge.send('VKWebAppInit')
+      .catch(error => console.log('VK Bridge:', error));
+  }
+</script>
+ 
 </body>
 </html>
