@@ -983,13 +983,28 @@ body.dark-theme .exit-wish{color:#86efac}
   }
 
   .cell {
-  font-size: clamp(15px, 3.5vh, 27px);
+   font-size: clamp(17px, 3.8vh, 30px);
 }
 
   .message {
     margin: 2px 0;
     font-size: 10px;
     min-height: 0;
+  }
+}
+/* Адаптация игрового поля под монитор */
+@media (min-width: 900px) and (min-height: 700px) {
+  .board {
+    width: min(65vw, 680px, calc(100vh - 300px));
+    aspect-ratio: 1;
+  }
+
+  .cell {
+    font-size: clamp(20px, 2.2vw, 32px);
+  }
+
+  .game-layout {
+    gap: 18px;
   }
 }
  
