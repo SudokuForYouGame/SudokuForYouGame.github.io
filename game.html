@@ -925,21 +925,10 @@ body.dark-theme .exit-wish{color:#86efac}
  .action-buttons button{font-size:10px;padding-left:2px;padding-right:2px}
  .side-panel{gap:4px}
 }
-/* Подгонка игрового поля под высоту окна VK */
-@media (max-height: 850px) {
-  .board {
-    width: min(100%, calc(100vh - 190px), 570px);
-    aspect-ratio: 1;
-  }
-
-  .cell {
-    font-size: clamp(14px, 3.5vh, 28px);
-  }
-}
-/* Подгонка судоку под короткое окно VK */
-@media (max-height: 800px) {
+/* Компактное игровое поле для VK */
+@media (max-height: 900px) {
   body {
-    padding: 4px;
+    padding: 3px;
   }
 
   .ad-slot {
@@ -947,39 +936,60 @@ body.dark-theme .exit-wish{color:#86efac}
   }
 
   .game-header {
-    margin-bottom: 4px;
-    gap: 4px;
+    margin: 0 auto 3px;
+    gap: 3px;
   }
 
   .game-header h1 {
-    font-size: 22px;
+    font-size: 19px;
+  }
+
+  .header-buttons {
+    gap: 3px;
   }
 
   .header-buttons button {
-    padding: 5px 7px;
-    font-size: 11px;
+    padding: 4px 6px;
+    font-size: 10px;
   }
 
   .game-layout {
-    gap: 4px;
+    gap: 3px;
   }
 
   .difficulty-top {
-    padding: 5px 7px;
+    padding: 4px 6px;
     margin-bottom: 3px;
+  }
+
+  .difficulty-top h3 {
+    margin: 0 0 3px;
+    font-size: 12px;
+  }
+
+  .level-selector button {
+    padding: 5px 3px;
+    font-size: 11px;
   }
 
   .board-meta {
-    margin-bottom: 3px;
+    margin-bottom: 2px;
   }
 
   .board {
-    width: min(100%, 570px, calc(100vh - 240px));
+    width: min(100%, 570px, max(180px, calc(100dvh - 380px)));
     aspect-ratio: 1;
+    padding: 2px;
   }
 
   .cell {
-    font-size: clamp(14px, 3vh, 26px);
+    font-size: clamp(10px, 2.5vh, 20px);
+  }
+
+  .message {
+    margin: 2px 0;
+    font-size: 10px;
+    min-height: 0;
   }
 }
  
