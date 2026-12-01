@@ -925,8 +925,8 @@ body.dark-theme .exit-wish{color:#86efac}
  .action-buttons button{font-size:10px;padding-left:2px;padding-right:2px}
  .side-panel{gap:4px}
 }
-/* Компактное игровое поле для VK */
-@media (max-height: 900px) {
+/* Компактная раскладка для узких экранов VK (телефоны) */
+@media (max-height: 900px) and (max-width: 899px) {
   body {
     padding: 3px;
   }
@@ -993,17 +993,22 @@ body.dark-theme .exit-wish{color:#86efac}
   }
 }
 /* Адаптация игрового поля под монитор */
-@media (min-width: 900px) and (min-height: 700px) {
+@media (min-width: 900px) and (min-height: 650px) {
   .board {
-    width: min(65vw, 680px, calc(100vh - 300px));
+    width: min(70vw, 680px, calc(100dvh - 190px));
     aspect-ratio: 1;
   }
 
+  .board-meta {
+    width: min(100%, 680px);
+  }
+
   .cell {
-    font-size: clamp(20px, 2.2vw, 32px);
+    font-size: clamp(22px, 2.5vw, 34px);
   }
 
   .game-layout {
+    grid-template-columns: minmax(360px, 680px) minmax(230px, 1fr);
     gap: 18px;
   }
 }
