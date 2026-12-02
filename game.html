@@ -1955,9 +1955,17 @@ function checkBoard(){
 /* ПОДСКАЗКА ТОЛЬКО ПОСЛЕ ПОЛНОГО ПРОСМОТРА REWARDED-РЕКЛАМЫ */
 
 function getHint(){
- if(gameFinished)return;
+ // Сразу показываем отклик: так понятно, что нажатие дошло до обработчика.
+ if(gameFinished){
+  say("Эта игра уже завершена. Нажми «Новая игра», чтобы получить подсказку.");
+  return;
+ }
  if(window.pendingHintAdRequest){
   say("Дождись завершения рекламного ролика.");
+  return;
+ }
+ if(rewardedAdBusy){
+  say("Реклама уже загружается. Подожди немного.");
   return;
  }
 
@@ -2005,6 +2013,7 @@ function getHint(){
 
  // В VK подсказка выдаётся только после полного Rewarded-просмотра.
  if(typeof window.showVKRewardedAd==="function"){
+  say("Подготавливаем рекламное видео для подсказки…");
   requestRewardedAd("hint",()=>applyHintReward(position),()=>{});
   return;
  }
@@ -2580,30 +2589,15 @@ function requestNativeAd(action){
   }
  }
 
- // VK: полноэкранная межстраничная реклама.
+ // VK: короткий полноэкранный interstitial. Это не маленькая карточка в ленте.
  if(window.vkBridge&&typeof window.vkBridge.send==="function"){
   say("Загружаем короткую рекламу…");
-  (async()=>{
-   let timeoutId;
-   try{
-    if(window.vkBridgeReadyPromise){
-     const ready=await window.vkBridgeReadyPromise;
-     if(!ready)throw new Error("VK Bridge не инициализирован");
-    }
-    const result=await Promise.race([
-     window.vkBridge.send("VKWebAppShowNativeAds",{ad_format:"interstitial"}),
-     new Promise((_,reject)=>{
-      timeoutId=setTimeout(()=>reject(new Error("Время ожидания рекламы истекло")),60000);
-     })
-    ]);
-    window.onNativeAdClosed(action,!!(result&&result.result===true));
-   }catch(error){
+  window.vkBridge.send("VKWebAppShowNativeAds",{ad_format:"interstitial"})
+   .then(result=>window.onNativeAdClosed(action,!!(result&&result.result===true)))
+   .catch(error=>{
     console.log("Реклама VK недоступна:",action,error);
     window.onNativeAdClosed(action,false);
-   }finally{
-    if(timeoutId)clearTimeout(timeoutId);
-   }
-  })();
+   });
   return;
  }
 
@@ -2892,12 +2886,6 @@ window.showVKRewardedAd = async function(action) {
 
   let timeoutId;
   try {
-    // Дожидаемся VKWebAppInit, чтобы запрос рекламы не ушёл раньше готовности VK.
-    if (window.vkBridgeReadyPromise) {
-      const ready = await window.vkBridgeReadyPromise;
-      if (!ready) return false;
-    }
-
     const result = await Promise.race([
       window.vkBridge.send("VKWebAppShowNativeAds", { ad_format: "reward" }),
       new Promise((_, reject) => {
@@ -2907,8 +2895,6 @@ window.showVKRewardedAd = async function(action) {
         );
       })
     ]);
-
-    // Награда выдаётся только если VK подтвердил успешный просмотр.
     return !!(result && result.result === true);
   } catch (error) {
     console.log("Ошибка рекламы VK:", action, error);
@@ -2924,32 +2910,25 @@ window.showVKRewardedAd = async function(action) {
 async function showVKBanner() {
   const slot = document.getElementById("adSlot");
 
-  if (!window.vkBridge || typeof window.vkBridge.send !== "function") return;
+  if (!window.vkBridge) return;
 
   try {
-    const ready = window.vkBridgeReadyPromise
-      ? await window.vkBridgeReadyPromise
-      : false;
-    if (!ready) throw new Error("VK Bridge не инициализирован");
+    const available = await window.vkBridge.send(
+      "VKWebAppCheckBannerAd"
+    );
 
-    const available = await window.vkBridge.send("VKWebAppCheckBannerAd");
-
-    if (available && available.result === true) {
-      const shown = await window.vkBridge.send(
+    if (available && available.result) {
+      await window.vkBridge.send(
         "VKWebAppShowBannerAd",
         { banner_location: "top" }
       );
 
-      if (slot) {
-        if (shown && shown.result === true) {
-          slot.textContent = "";
-        } else {
-          slot.style.display = "none";
-        }
-      }
-    } else if (slot) {
-      slot.style.display = "none";
+      if (slot) slot.textContent = "";
+
+    } else {
+      if (slot) slot.style.display = "none";
     }
+
   } catch (error) {
     console.log("Баннер VK пока недоступен:", error);
     if (slot) slot.style.display = "none";
@@ -2959,20 +2938,10 @@ async function showVKBanner() {
 
 /* ЗАПУСК VK BRIDGE */
 
-if (window.vkBridge && typeof window.vkBridge.send === "function") {
-  window.vkBridgeReadyPromise = window.vkBridge.send("VKWebAppInit")
-    .then(() => true)
-    .catch(error => {
-      console.log("VK Bridge не удалось запустить:", error);
-      return false;
-    });
-
-  window.vkBridgeReadyPromise.then(ready => {
-    if (ready) showVKBanner();
-  });
-} else {
-  window.vkBridgeReadyPromise = Promise.resolve(false);
-  console.log("VK Bridge не найден. Реклама будет недоступна вне VK.");
+if (window.vkBridge) {
+  window.vkBridge.send("VKWebAppInit")
+    .then(() => showVKBanner())
+    .catch(error => console.log("VK Bridge:", error));
 }
 </script>
  
