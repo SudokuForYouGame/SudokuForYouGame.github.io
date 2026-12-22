@@ -1,138 +1,352 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Судоку для Вас</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<style>
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: #f1f7ef;
-    color: #294b35;
-    text-align: center;
-}
+  <title>Sudoku for You — Судоку и маджонг для Android</title>
+  <meta name="description" content="Судоку для Вас и Маджонг для Вас — уютные логические игры для Android. Выбирайте любимую головоломку и скачивайте в RuStore.">
+  <meta name="theme-color" content="#e7f2df">
 
-header {
-    padding: 55px 20px 35px;
-    background: #dcebd8;
-}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sudoku for You — мир уютных головоломок">
+  <meta property="og:description" content="Судоку и маджонг для приятного отдыха. Игры для Android в RuStore.">
+  <meta property="og:image" content="https://sudokuforyougame.github.io/images/sudoku.webp">
 
-h1 {
-    font-size: 36px;
-    margin-bottom: 10px;
-}
+  <style>
+    :root {
+      --green: #2f7042;
+      --green-dark: #214e31;
+      --green-soft: #e4efdf;
+      --cream: #fffdf5;
+      --text: #294b35;
+      --muted: #647b68;
+      --shadow: 0 12px 34px rgba(37, 76, 46, .10);
+    }
 
-main {
-    max-width: 700px;
-    margin: 35px auto;
-    padding: 25px;
-}
+    * { box-sizing: border-box; }
 
-.card {
-    background: white;
-    padding: 28px;
-    border-radius: 18px;
-    box-shadow: 0 4px 15px #00000010;
-}
+    html { scroll-behavior: smooth; }
 
-footer {
-    padding: 25px;
-    color: #66816b;
-}
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #f3f8ef 0%, #fbfcf7 55%, #eef6e9 100%);
+      line-height: 1.6;
+    }
 
-.download-button {
-    display: inline-block;
-    padding: 15px 28px;
-    background: #39794a;
-    color: white;
-    text-decoration: none;
-    border-radius: 12px;
-    font-size: 18px;
-    font-weight: bold;
-}
-</style>
+    a { color: inherit; }
 
-<!-- Yandex Autoplacement 20534704 -->
-<script src="https://yandex.ru/ads/system/context.js" async></script>
-<script data-page-id="20534704" src="https://yandex.ru/ads/system/ap-loader.js" async></script>
+    .wrap {
+      width: min(1080px, calc(100% - 32px));
+      margin: 0 auto;
+    }
 
+    header {
+      padding: 54px 16px 48px;
+      text-align: center;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(255,255,255,.75) 0 5%, transparent 5.5%),
+        radial-gradient(circle at 88% 22%, rgba(255,255,255,.65) 0 4%, transparent 4.5%),
+        linear-gradient(135deg, #dcebd4, #eff7e9 55%, #d7e9d1);
+      border-bottom: 1px solid rgba(47,112,66,.10);
+    }
+
+    .brand {
+      display: inline-block;
+      margin-bottom: 8px;
+      color: var(--green-dark);
+      font-size: clamp(30px, 5vw, 48px);
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -.8px;
+    }
+
+    header p {
+      max-width: 650px;
+      margin: 12px auto 0;
+      color: #4e7056;
+      font-size: clamp(16px, 2.5vw, 20px);
+    }
+
+    .intro {
+      padding: 34px 0 12px;
+      text-align: center;
+    }
+
+    .intro h1 {
+      margin: 0 0 10px;
+      color: var(--green-dark);
+      font-size: clamp(25px, 4vw, 34px);
+    }
+
+    .intro p {
+      max-width: 720px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: 17px;
+    }
+
+    .games {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      padding: 28px 0 42px;
+    }
+
+    .game-card {
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border: 1px solid rgba(47,112,66,.10);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .game-image {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      background: #e6f0df;
+    }
+
+    .game-content {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 24px 28px;
+      text-align: center;
+    }
+
+    .game-content h2 {
+      margin: 0 0 8px;
+      color: var(--green-dark);
+      font-size: 25px;
+    }
+
+    .game-content p {
+      margin: 0 0 18px;
+      color: var(--muted);
+    }
+
+    .features {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 0 0 22px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .features li {
+      padding: 6px 11px;
+      color: #42674a;
+      background: #eff6eb;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+
+    .download-button {
+      display: inline-block;
+      margin-top: auto;
+      padding: 14px 24px;
+      color: #fff;
+      background: linear-gradient(135deg, #347b48, #28633b);
+      border-radius: 13px;
+      text-decoration: none;
+      font-size: 17px;
+      font-weight: 700;
+      box-shadow: 0 5px 14px rgba(40,99,59,.20);
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .download-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(40,99,59,.25);
+    }
+
+    .why {
+      margin: 0 auto 42px;
+      padding: 30px 24px;
+      text-align: center;
+      background: rgba(255,255,255,.82);
+      border: 1px solid rgba(47,112,66,.10);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .why h2 {
+      margin: 0 0 20px;
+      color: var(--green-dark);
+      font-size: 25px;
+    }
+
+    .why-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .why-item {
+      padding: 14px 10px;
+    }
+
+    .why-icon {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 30px;
+    }
+
+    .why-item strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .why-item span:last-child {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .about {
+      max-width: 820px;
+      margin: 0 auto 44px;
+      padding: 0 10px;
+      text-align: center;
+    }
+
+    .about h2 {
+      margin-bottom: 8px;
+      color: var(--green-dark);
+      font-size: 25px;
+    }
+
+    .about p {
+      color: var(--muted);
+    }
+
+    footer {
+      padding: 26px 16px;
+      text-align: center;
+      color: #66816b;
+      background: #e5efdf;
+      font-size: 14px;
+    }
+
+    footer a {
+      color: var(--green-dark);
+      text-decoration: none;
+    }
+
+    @media (max-width: 720px) {
+      header { padding: 42px 16px 36px; }
+      .games { grid-template-columns: 1fr; gap: 20px; }
+      .game-card { max-width: 520px; width: 100%; margin: 0 auto; }
+      .why-grid { grid-template-columns: 1fr; gap: 4px; }
+      .why-item { padding: 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+
+  <!-- Рекламные скрипты Яндекса: сохранены из исходной версии сайта -->
+  <script src="https://yandex.ru/ads/system/context.js" async></script>
+  <script data-page-id="20534704" src="https://yandex.ru/ads/system/ap-loader.js" async></script>
 </head>
 
 <body>
+  <header>
+    <div class="brand">🌿 Sudoku for You 🌿</div>
+    <p>Мир уютных головоломок для отдыха, хорошего настроения и приятных минут для себя</p>
+  </header>
 
-<header>
-    <h1>🌿 Судоку для Вас 🌿</h1>
-    <p>Уютная головоломка для отдыха и хорошего настроения</p>
-</header>
+  <main class="wrap">
+    <section class="intro">
+      <h1>Выберите игру по настроению</h1>
+      <p>Любите числа или предпочитаете находить одинаковые плитки? Попробуйте наши игры для Android.</p>
+    </section>
 
-<main>
+    <section class="games" aria-label="Наши игры">
+      <article class="game-card">
+        <img class="game-image"
+             src="images/sudoku.webp"
+             alt="Судоку для Вас — игровое поле с цифрами и карандашом"
+             loading="eager">
+        <div class="game-content">
+          <h2>🌿 Судоку для Вас</h2>
+          <p>Спокойная числовая головоломка для тренировки логики и внимания. Выбирайте уровень сложности и играйте в удобном темпе.</p>
+          <ul class="features">
+            <li>Разные уровни сложности</li>
+            <li>Подсказки</li>
+            <li>Играйте в своём темпе</li>
+          </ul>
+          <a class="download-button"
+             href="https://www.rustore.ru/catalog/app/com.example.sudokudlyavas"
+             target="_blank" rel="noopener noreferrer">
+            📲 Скачать в RuStore
+          </a>
+        </div>
+      </article>
 
-    <!-- Судоку -->
-    <div class="card">
-        <h2>Добро пожаловать!</h2>
+      <article class="game-card">
+        <img class="game-image"
+             src="images/mahjong.webp"
+             alt="Маджонг для Вас — цветочная головоломка с игровыми плитками и календарём"
+             loading="lazy">
+        <div class="game-content">
+          <h2>🌸 Маджонг для Вас</h2>
+          <p>Уютная головоломка с красивыми плитками. Находите пары одинаковых свободных плиток и возвращайтесь к игре каждый день.</p>
+          <ul class="features">
+            <li>Красивые плитки</li>
+            <li>Ежедневный календарь</li>
+            <li>Достижения и статистика</li>
+          </ul>
+          <a class="download-button"
+             href="https://www.rustore.ru/catalog/app/com.example.mahjongdlyavas"
+             target="_blank" rel="noopener noreferrer">
+            📲 Скачать в RuStore
+          </a>
+        </div>
+      </article>
+    </section>
 
-        <p>
-            «Судоку для Вас» — спокойная и увлекательная
-            игра для тренировки внимания, логики и памяти.
-        </p>
+    <section class="why">
+      <h2>Почему стоит попробовать наши игры?</h2>
+      <div class="why-grid">
+        <div class="why-item">
+          <span class="why-icon">🧩</span>
+          <strong>Интересные задачи</strong>
+          <span>Выбирайте головоломку под своё настроение.</span>
+        </div>
+        <div class="why-item">
+          <span class="why-icon">🌿</span>
+          <strong>Уютная атмосфера</strong>
+          <span>Спокойный дизайн и приятное время для себя.</span>
+        </div>
+        <div class="why-item">
+          <span class="why-icon">📱</span>
+          <strong>Для Android</strong>
+          <span>Переходите в RuStore и устанавливайте игру.</span>
+        </div>
+      </div>
+    </section>
 
-        <p>
-            Играйте в удобном темпе, выбирайте уровень
-            сложности и получайте удовольствие от каждой партии.
-        </p>
+    <section class="about">
+      <h2>Логические игры для приятного отдыха</h2>
+      <p>Sudoku for You — небольшой мир головоломок, в котором можно отвлечься от повседневных дел, сосредоточиться на интересной задаче и провести время с удовольствием. Выбирайте судоку или маджонг и найдите игру по душе.</p>
+    </section>
+  </main>
 
-        <h3>💚 Играйте с удовольствием!</h3>
-    </div>
-
-    <!-- Кнопка скачивания Судоку -->
-    <div class="card" style="margin-top:20px;">
-        <h2>🌿 Судоку для Вас</h2>
-        <p>Скачайте игру и тренируйте логику с удовольствием!</p>
-
-        <a class="download-button"
-           href="https://www.rustore.ru/catalog/app/com.example.sudokudlyavas"
-           target="_blank"
-           rel="noopener noreferrer">
-           📲 Скачать в RuStore
-        </a>
-    </div>
-
-    <!-- Маджонг -->
-    <div class="card" style="margin-top:25px;">
-        <h2>🀄 Маджонг для Вас</h2>
-
-        <p>
-            Уютная головоломка с красивыми плитками
-            для отдыха и хорошего настроения.
-        </p>
-
-        <p>
-            Находите пары одинаковых свободных плиток,
-            тренируйте внимание и наслаждайтесь игрой!
-        </p>
-
-        <h3>🌸 Играйте с удовольствием!</h3>
-
-        <p>
-    Скачайте игру и наслаждайтесь увлекательными партиями!
-</p>
-
-<a class="download-button"
-   href="https://www.rustore.ru/catalog/app/com.example.mahjongdlyavas"
-   target="_blank"
-   rel="noopener noreferrer">
-   📲 Скачать в RuStore
-</a>
-    </div>
-
-</main>
-
-<footer>
-    © 2026 Судоку для Вас
-</footer>
-
+  <footer>
+    <div>© 2026 Sudoku for You</div>
+    <div>Логические игры для Android</div>
+  </footer>
 </body>
 </html>
